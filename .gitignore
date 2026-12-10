@@ -1,0 +1,12 @@
+/target/
+/installer/*.exe
+/redist/
+*.tmp
+*.log
+*.bak
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
