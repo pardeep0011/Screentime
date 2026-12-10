@@ -228,7 +228,7 @@ Roadmap items are plans, not promises or completed features. Cross-platform supp
 
 ScreenTime was developed with assistance from the following tools:
 
-- **Zen** — primary code editor.
+- **Zed** — primary code editor.
 - **Claude** — AI-assisted development and vibe-coding workflow.
 - **ChatGPT** — code review, performance analysis and memory-optimization assistance.
 - **Kimi K2** — assistance with creating the Windows installer.
