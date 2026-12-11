@@ -150,7 +150,12 @@ fn track(shared: store::Shared) {
             away = true;
         } else {
             match platform::foreground_app() {
-                Some((exe, _)) if exe == "lockapp.exe" || exe == "logonui.exe" => away = true,
+                Some((exe, _)) if exe == "lockapp.exe" || exe == "logonui.exe" => {
+                    away = true;
+                }
+                Some((exe, _)) if exe == "screentime.exe" => {
+                    // Never record ScreenTime itself as user activity.
+                }
                 Some(app) => counted = Some(app),
                 None => {}
             }

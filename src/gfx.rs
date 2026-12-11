@@ -7,10 +7,10 @@
 //! pixels (DPI scaling). Pixels are stored as 0x00RRGGBB, which is exactly the
 //! memory layout of a 32-bit Windows DIB (B,G,R,X in little-endian bytes).
 
-use ttf_parser::{Face, GlyphId, OutlineBuilder};
 use std::collections::HashMap;
 use std::ops::{Deref, DerefMut};
 use std::ptr::NonNull;
+use ttf_parser::{Face, GlyphId, OutlineBuilder};
 
 pub type Color = [u8; 4];
 
@@ -48,7 +48,15 @@ pub struct Icon {
 
 /// Blends color `c` with coverage `cov` into one pixel of an 0x00RRGGBB buffer.
 #[inline]
-fn blend_px(px: &mut [u32], w: usize, clip: (i32, i32, i32, i32), x: i32, y: i32, c: Color, cov: f32) {
+fn blend_px(
+    px: &mut [u32],
+    w: usize,
+    clip: (i32, i32, i32, i32),
+    x: i32,
+    y: i32,
+    c: Color,
+    cov: f32,
+) {
     if x < clip.0 || x >= clip.2 || y < clip.1 || y >= clip.3 {
         return;
     }
@@ -89,7 +97,10 @@ pub struct Fonts {
 }
 
 fn read_first(paths: &[String]) -> Option<Vec<u8>> {
-    paths.iter().find_map(|p| std::fs::read(p).ok()).filter(|b| Face::parse(b, 0).is_ok())
+    paths
+        .iter()
+        .find_map(|p| std::fs::read(p).ok())
+        .filter(|b| Face::parse(b, 0).is_ok())
 }
 
 /// Collects an outline as straight line segments in glyph pixel space.
@@ -128,7 +139,10 @@ impl OutlineBuilder for Flatten {
         for i in 1..=n {
             let t = i as f32 / n as f32;
             let u = 1.0 - t;
-            self.line((u * u * p0.0 + 2.0 * u * t * c.0 + t * t * e.0, u * u * p0.1 + 2.0 * u * t * c.1 + t * t * e.1));
+            self.line((
+                u * u * p0.0 + 2.0 * u * t * c.0 + t * t * e.0,
+                u * u * p0.1 + 2.0 * u * t * c.1 + t * t * e.1,
+            ));
         }
     }
     fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
@@ -139,7 +153,10 @@ impl OutlineBuilder for Flatten {
             let t = i as f32 / n as f32;
             let u = 1.0 - t;
             let (a, b, c, d) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
-            self.line((a * p0.0 + b * c1.0 + c * c2.0 + d * e.0, a * p0.1 + b * c1.1 + c * c2.1 + d * e.1));
+            self.line((
+                a * p0.0 + b * c1.0 + c * c2.0 + d * e.0,
+                a * p0.1 + b * c1.1 + c * c2.1 + d * e.1,
+            ));
         }
     }
     fn close(&mut self) {
@@ -155,7 +172,11 @@ fn accumulate(a: &mut [f32], stride: usize, h: usize, p0: (f32, f32), p1: (f32, 
     if p0.1 == p1.1 {
         return;
     }
-    let (dir, p0, p1) = if p0.1 < p1.1 { (1.0, p0, p1) } else { (-1.0, p1, p0) };
+    let (dir, p0, p1) = if p0.1 < p1.1 {
+        (1.0, p0, p1)
+    } else {
+        (-1.0, p1, p0)
+    };
     let dxdy = (p1.0 - p0.0) / (p1.1 - p0.1);
     let mut x = p0.0;
     if p0.1 < 0.0 {
@@ -207,7 +228,13 @@ fn rasterize(data: &[u8], ch: char, px: f32) -> Option<(Metrics, Vec<u8>)> {
     let s = px / face.units_per_em() as f32;
     let gid = face.glyph_index(ch).unwrap_or(GlyphId(0));
     let advance = face.glyph_hor_advance(gid).unwrap_or(0) as f32 * s;
-    let empty = Metrics { xmin: 0, ymin: 0, width: 0, height: 0, advance_width: advance };
+    let empty = Metrics {
+        xmin: 0,
+        ymin: 0,
+        width: 0,
+        height: 0,
+        advance_width: advance,
+    };
     let Some(bb) = face.glyph_bounding_box(gid) else {
         return Some((empty, Vec::new()));
     };
@@ -218,7 +245,14 @@ fn rasterize(data: &[u8], ch: char, px: f32) -> Option<(Metrics, Vec<u8>)> {
     if w == 0 || h == 0 || w > 400 || h > 400 {
         return Some((empty, Vec::new()));
     }
-    let mut fl = Flatten { lines: Vec::new(), s, ox, top: oy + h as f32, start: (0.0, 0.0), cur: (0.0, 0.0) };
+    let mut fl = Flatten {
+        lines: Vec::new(),
+        s,
+        ox,
+        top: oy + h as f32,
+        start: (0.0, 0.0),
+        cur: (0.0, 0.0),
+    };
     face.outline_glyph(gid, &mut fl)?;
     let stride = w + 2;
     let mut acc = vec![0f32; stride * h + 2];
@@ -233,7 +267,16 @@ fn rasterize(data: &[u8], ch: char, px: f32) -> Option<(Metrics, Vec<u8>)> {
             bmp[y * w + x] = (sum.abs().min(1.0) * 255.0 + 0.5) as u8;
         }
     }
-    Some((Metrics { xmin: ox as i32, ymin: oy as i32, width: w, height: h, advance_width: advance }, bmp))
+    Some((
+        Metrics {
+            xmin: ox as i32,
+            ymin: oy as i32,
+            width: w,
+            height: h,
+            advance_width: advance,
+        },
+        bmp,
+    ))
 }
 
 impl Fonts {
@@ -260,7 +303,11 @@ impl Fonts {
                 "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf".into(),
             ],
         );
-        Fonts { regular: read_first(&reg), bold: read_first(&bold), cache: HashMap::new() }
+        Fonts {
+            regular: read_first(&reg),
+            bold: read_first(&bold),
+            cache: HashMap::new(),
+        }
     }
 
     fn data(&self, bold: bool) -> Option<&Vec<u8>> {
@@ -306,7 +353,9 @@ impl Deref for PixelBuffer {
     fn deref(&self) -> &[u32] {
         match self {
             Self::Owned(v) => v,
-            Self::Borrowed { ptr, len } => unsafe { std::slice::from_raw_parts(ptr.as_ptr(), *len) },
+            Self::Borrowed { ptr, len } => unsafe {
+                std::slice::from_raw_parts(ptr.as_ptr(), *len)
+            },
         }
     }
 }
@@ -315,7 +364,9 @@ impl DerefMut for PixelBuffer {
     fn deref_mut(&mut self) -> &mut [u32] {
         match self {
             Self::Owned(v) => v,
-            Self::Borrowed { ptr, len } => unsafe { std::slice::from_raw_parts_mut(ptr.as_ptr(), *len) },
+            Self::Borrowed { ptr, len } => unsafe {
+                std::slice::from_raw_parts_mut(ptr.as_ptr(), *len)
+            },
         }
     }
 }
@@ -366,7 +417,10 @@ impl Canvas {
                 pixels.resize(len, 0);
             } else {
                 // The Windows host recreates both the DIB and Canvas on resize.
-                assert!(self.px.len() >= len, "borrowed Canvas buffer must be recreated on resize");
+                assert!(
+                    self.px.len() >= len,
+                    "borrowed Canvas buffer must be recreated on resize"
+                );
             }
             self.w = w;
             self.h = h;
@@ -443,7 +497,12 @@ impl Canvas {
             } else {
                 let t = ((y as f32 + 0.5 - y0) / span).clamp(0.0, 1.0);
                 let l = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
-                [l(c0[0], c1[0]), l(c0[1], c1[1]), l(c0[2], c1[2]), l(c0[3], c1[3])]
+                [
+                    l(c0[0], c1[0]),
+                    l(c0[1], c1[1]),
+                    l(c0[2], c1[2]),
+                    l(c0[3], c1[3]),
+                ]
             };
             for x in bx0..bx1 {
                 let (px, py) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
@@ -458,7 +517,8 @@ impl Canvas {
                 let d = if qx <= 0.0 && qy <= 0.0 {
                     qx.max(qy) - r_here
                 } else {
-                    (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt() + qx.max(qy).min(0.0) - r_here
+                    (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt() + qx.max(qy).min(0.0)
+                        - r_here
                 };
                 let cov = (0.5 - d).clamp(0.0, 1.0);
                 if cov > 0.0 {
@@ -488,7 +548,8 @@ impl Canvas {
                 if qx < -t - 2.0 && qy < -t - 2.0 {
                     continue; // deep inside: nothing to draw
                 }
-                let d = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt() + qx.max(qy).min(0.0) - rad;
+                let d =
+                    (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt() + qx.max(qy).min(0.0) - rad;
                 // coverage of the band  -t <= d <= 0
                 let cov = (0.5 - d).clamp(0.0, 1.0) * (d + t + 0.5).clamp(0.0, 1.0);
                 if cov > 0.0 {
@@ -513,7 +574,9 @@ impl Canvas {
         let b = ((rr + t).ceil() as i32) + 1;
         for y in (ccy as i32 - b).max(self.clip.1)..(ccy as i32 + b).min(self.clip.3) {
             for x in (ccx as i32 - b).max(self.clip.0)..(ccx as i32 + b).min(self.clip.2) {
-                let d = (((x as f32 + 0.5 - ccx).powi(2) + (y as f32 + 0.5 - ccy).powi(2)).sqrt() - rr).abs();
+                let d = (((x as f32 + 0.5 - ccx).powi(2) + (y as f32 + 0.5 - ccy).powi(2)).sqrt()
+                    - rr)
+                    .abs();
                 let cov = (t / 2.0 + 0.5 - d).clamp(0.0, 1.0);
                 if cov > 0.0 {
                     self.blend(x, y, c, cov);
@@ -601,7 +664,16 @@ impl Canvas {
 
     /// A segment of a ring (donut slice) between angles a0..a1 (radians,
     /// 0 = 3 o'clock, increasing clockwise on screen). Logical coordinates.
-    pub fn ring_arc(&mut self, cx: f32, cy: f32, r_in: f32, r_out: f32, a0: f32, a1: f32, c: Color) {
+    pub fn ring_arc(
+        &mut self,
+        cx: f32,
+        cy: f32,
+        r_in: f32,
+        r_out: f32,
+        a0: f32,
+        a1: f32,
+        c: Color,
+    ) {
         use std::f32::consts::TAU;
         let s = self.scale;
         let (ccx, ccy, ri, ro) = (cx * s, cy * s, r_in * s, r_out * s);
@@ -660,21 +732,34 @@ impl Canvas {
             let ty = ty.clamp(0, icon.h as i32 - 1) as usize;
             let p = icon.px[ty * icon.w + tx];
             let a = (p >> 24) as f32 / 255.0;
-            [((p >> 16) & 255) as f32 * a, ((p >> 8) & 255) as f32 * a, (p & 255) as f32 * a, a * 255.0]
+            [
+                ((p >> 16) & 255) as f32 * a,
+                ((p >> 8) & 255) as f32 * a,
+                (p & 255) as f32 * a,
+                a * 255.0,
+            ]
         };
         let bilinear = |u: f32, v: f32| -> [f32; 4] {
             let (fu, fv) = (u - 0.5, v - 0.5);
             let (iu, iv) = (fu.floor(), fv.floor());
             let (du, dv) = (fu - iu, fv - iv);
-            let (a, b, c, d) = (tex(iu as i32, iv as i32), tex(iu as i32 + 1, iv as i32), tex(iu as i32, iv as i32 + 1), tex(iu as i32 + 1, iv as i32 + 1));
+            let (a, b, c, d) = (
+                tex(iu as i32, iv as i32),
+                tex(iu as i32 + 1, iv as i32),
+                tex(iu as i32, iv as i32 + 1),
+                tex(iu as i32 + 1, iv as i32 + 1),
+            );
             let mut o = [0f32; 4];
             for k in 0..4 {
-                o[k] = (a[k] * (1.0 - du) + b[k] * du) * (1.0 - dv) + (c[k] * (1.0 - du) + d[k] * du) * dv;
+                o[k] = (a[k] * (1.0 - du) + b[k] * du) * (1.0 - dv)
+                    + (c[k] * (1.0 - du) + d[k] * du) * dv;
             }
             o
         };
         for y in (y0.floor() as i32).max(self.clip.1)..((y0 + dh).ceil() as i32).min(self.clip.3) {
-            for x in (x0.floor() as i32).max(self.clip.0)..((x0 + dw).ceil() as i32).min(self.clip.2) {
+            for x in
+                (x0.floor() as i32).max(self.clip.0)..((x0 + dw).ceil() as i32).min(self.clip.2)
+            {
                 let mut acc = [0f32; 4];
                 for (ox, oy) in [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)] {
                     let u = (x as f32 + ox - x0) * sx;
@@ -722,18 +807,35 @@ impl Canvas {
                 if cov >= 1.0 {
                     continue;
                 }
-                for (x, y) in [(cx, cy), (w - 1 - cx, cy), (cx, h - 1 - cy), (w - 1 - cx, h - 1 - cy)] {
+                for (x, y) in [
+                    (cx, cy),
+                    (w - 1 - cx, cy),
+                    (cx, h - 1 - cy),
+                    (w - 1 - cx, h - 1 - cy),
+                ] {
                     let i = y * w + x;
                     let p = self.px[i];
                     let a = (cov * 255.0).round() as u32;
                     let pm = |v: u32| (v * a + 127) / 255;
-                    self.px[i] = (a << 24) | (pm((p >> 16) & 255) << 16) | (pm((p >> 8) & 255) << 8) | pm(p & 255);
+                    self.px[i] = (a << 24)
+                        | (pm((p >> 16) & 255) << 16)
+                        | (pm((p >> 8) & 255) << 8)
+                        | pm(p & 255);
                 }
             }
         }
     }
 
-    pub fn dashed_hline(&mut self, x: f32, y: f32, w: f32, thick: f32, dash: f32, gap: f32, c: Color) {
+    pub fn dashed_hline(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        thick: f32,
+        dash: f32,
+        gap: f32,
+        c: Color,
+    ) {
         let mut cx = x;
         while cx < x + w {
             let seg = dash.min(x + w - cx);
@@ -765,10 +867,15 @@ impl Canvas {
     pub fn text(&mut self, x: f32, y: f32, s: &str, size: f32, bold: bool, c: Color) -> f32 {
         let px_size = self.px_size(size);
         let scale = self.scale;
-        let ascent = self.fonts.ascent(bold, px_size as f32).unwrap_or(px_size as f32 * 0.8);
+        let ascent = self
+            .fonts
+            .ascent(bold, px_size as f32)
+            .unwrap_or(px_size as f32 * 0.8);
         let base = y * scale + ascent;
         let mut pen = x * scale;
-        let Canvas { px, w, clip, fonts, .. } = self;
+        let Canvas {
+            px, w, clip, fonts, ..
+        } = self;
         for ch in s.chars() {
             let Some((m, bmp)) = fonts.glyph(ch, px_size, bold) else {
                 continue;
@@ -779,7 +886,15 @@ impl Canvas {
                 for col in 0..m.width {
                     let cov = bmp[row * m.width + col];
                     if cov > 0 {
-                        blend_px(px, *w, *clip, gx + col as i32, gy + row as i32, c, cov as f32 / 255.0);
+                        blend_px(
+                            px,
+                            *w,
+                            *clip,
+                            gx + col as i32,
+                            gy + row as i32,
+                            c,
+                            cov as f32 / 255.0,
+                        );
                     }
                 }
             }
@@ -875,8 +990,20 @@ mod more_tests {
         c.fill_poly(&[(10.0, 10.0), (60.0, 10.0), (35.0, 60.0)], rgb(0));
         assert_eq!(c.px[20 * 100 + 35], 0, "inside triangle");
         assert_eq!(c.px[80 * 100 + 80], 0x00ffffff, "outside triangle");
-        c.ring_arc(50.0, 50.0, 20.0, 30.0, 0.0, std::f32::consts::PI, rgb(0xff0000));
-        assert_eq!(c.px[75 * 100 + 50], 0x00ff0000, "bottom half of the ring (y grows downward)");
+        c.ring_arc(
+            50.0,
+            50.0,
+            20.0,
+            30.0,
+            0.0,
+            std::f32::consts::PI,
+            rgb(0xff0000),
+        );
+        assert_eq!(
+            c.px[75 * 100 + 50],
+            0x00ff0000,
+            "bottom half of the ring (y grows downward)"
+        );
         assert_ne!(c.px[25 * 100 + 50], 0x00ff0000, "top half stays empty");
     }
 
@@ -893,10 +1020,13 @@ mod more_tests {
     fn icon_draws_with_alpha() {
         let mut c = Canvas::new(40, 40, 1.0);
         c.clear(rgb(0xffffff));
-        let icon = Icon { w: 4, h: 4, px: vec![0xffff0000; 16] };
+        let icon = Icon {
+            w: 4,
+            h: 4,
+            px: vec![0xffff0000; 16],
+        };
         c.draw_icon(Rect::new(10.0, 10.0, 20.0, 20.0), &icon);
         assert_eq!(c.px[20 * 40 + 20], 0x00ff0000);
         assert_eq!(c.px[2 * 40 + 2], 0x00ffffff);
     }
 }
-

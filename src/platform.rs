@@ -17,10 +17,12 @@ mod imp {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
     use std::ptr::null_mut;
-    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, SYSTEMTIME};
+    use windows_sys::Win32::Foundation::{
+        CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, SYSTEMTIME,
+    };
     use windows_sys::Win32::Graphics::Gdi::{
-        DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
-        DIB_RGB_COLORS,
+        DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
     };
     use windows_sys::Win32::NetworkManagement::IpHelper::{
         FreeMibTable, GetIfTable2, IF_TYPE_ETHERNET_CSMACD, IF_TYPE_IEEE80211, MIB_IF_TABLE2,
@@ -28,8 +30,8 @@ mod imp {
     use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
     use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GetTickCount};
     use windows_sys::Win32::System::Threading::{
-        CreateMutexW, GetCurrentProcess, OpenProcess, QueryFullProcessImageNameW, SetProcessWorkingSetSize,
-        PROCESS_QUERY_LIMITED_INFORMATION,
+        CreateMutexW, GetCurrentProcess, OpenProcess, QueryFullProcessImageNameW,
+        SetProcessWorkingSetSize, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -60,7 +62,12 @@ mod imp {
             wMilliseconds: 0,
         };
         unsafe { GetLocalTime(&mut st) };
-        (st.wYear as i32, st.wMonth as u32, st.wDay as u32, st.wHour as u32)
+        (
+            st.wYear as i32,
+            st.wMonth as u32,
+            st.wDay as u32,
+            st.wHour as u32,
+        )
     }
 
     /// Seconds since the last keyboard/mouse input.
@@ -103,7 +110,12 @@ mod imp {
                 return None;
             }
             let full = String::from_utf16_lossy(&buf[..len as usize]);
-            let name = full.rsplit(['\\', '/']).next().unwrap_or("").trim().to_lowercase();
+            let name = full
+                .rsplit(['\\', '/'])
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_lowercase();
             if name.is_empty() {
                 None
             } else {
@@ -147,7 +159,8 @@ mod imp {
             for size in [64, 32] {
                 let mut hicon: HICON = null_mut();
                 let mut id: u32 = 0;
-                let n = PrivateExtractIconsW(wpath.as_ptr(), 0, size, size, &mut hicon, &mut id, 1, 0);
+                let n =
+                    PrivateExtractIconsW(wpath.as_ptr(), 0, size, size, &mut hicon, &mut id, 1, 0);
                 if n == 0 || n == u32::MAX || hicon.is_null() {
                     continue;
                 }
@@ -178,7 +191,15 @@ mod imp {
         };
         let mut buf = vec![0u32; (w * h) as usize];
         let hdc = GetDC(null_mut());
-        let lines = GetDIBits(hdc, hbm, 0, h as u32, buf.as_mut_ptr() as *mut c_void, &mut bmi, DIB_RGB_COLORS);
+        let lines = GetDIBits(
+            hdc,
+            hbm,
+            0,
+            h as u32,
+            buf.as_mut_ptr() as *mut c_void,
+            &mut bmi,
+            DIB_RGB_COLORS,
+        );
         ReleaseDC(null_mut(), hdc);
         if lines == 0 {
             None
@@ -197,7 +218,12 @@ mod imp {
                 return None; // old black-and-white icon, not worth showing
             }
             let mut bm: BITMAP = std::mem::zeroed();
-            if GetObjectW(ii.hbmColor, std::mem::size_of::<BITMAP>() as i32, &mut bm as *mut _ as *mut c_void) == 0 {
+            if GetObjectW(
+                ii.hbmColor,
+                std::mem::size_of::<BITMAP>() as i32,
+                &mut bm as *mut _ as *mut c_void,
+            ) == 0
+            {
                 return None;
             }
             let (w, h) = (bm.bmWidth, bm.bmHeight);
@@ -208,16 +234,27 @@ mod imp {
             let has_alpha = px.iter().any(|p| (p >> 24) != 0);
             if !has_alpha {
                 // Older icon without an alpha channel: use its AND-mask instead.
-                let mask = if ii.hbmMask.is_null() { None } else { dib_bits(ii.hbmMask, w, h) };
+                let mask = if ii.hbmMask.is_null() {
+                    None
+                } else {
+                    dib_bits(ii.hbmMask, w, h)
+                };
                 for (i, p) in px.iter_mut().enumerate() {
-                    let transparent = mask.as_ref().map(|m| (m[i] & 0x00ff_ffff) != 0).unwrap_or(false);
+                    let transparent = mask
+                        .as_ref()
+                        .map(|m| (m[i] & 0x00ff_ffff) != 0)
+                        .unwrap_or(false);
                     *p = (*p & 0x00ff_ffff) | if transparent { 0 } else { 0xff00_0000 };
                 }
             }
             if px.iter().all(|p| (p >> 24) == 0) {
                 return None;
             }
-            Some(Icon { w: w as usize, h: h as usize, px })
+            Some(Icon {
+                w: w as usize,
+                h: h as usize,
+                px,
+            })
         })();
         if !ii.hbmColor.is_null() {
             DeleteObject(ii.hbmColor);
@@ -246,7 +283,9 @@ mod imp {
 
     /// Folder where exports are written: Documents\ScreenTime Exports.
     pub fn export_dir() -> PathBuf {
-        let home = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let home = std::env::var_os("USERPROFILE")
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
         let docs = home.join("Documents");
         let base = if docs.is_dir() { docs } else { home };
         base.join("ScreenTime Exports")
@@ -318,7 +357,17 @@ mod imp {
                 Err(_) => return false,
             };
             let value = format!("\"{}\" --background", exe.display());
-            cmd.args(["add", RUN_KEY, "/v", "ScreenTime", "/t", "REG_SZ", "/d", &value, "/f"]);
+            cmd.args([
+                "add",
+                RUN_KEY,
+                "/v",
+                "ScreenTime",
+                "/t",
+                "REG_SZ",
+                "/d",
+                &value,
+                "/f",
+            ]);
         } else {
             cmd.args(["delete", RUN_KEY, "/v", "ScreenTime", "/f"]);
         }
@@ -352,7 +401,9 @@ mod imp {
 
     /// For development: set SCREENTIME_FAKE_EXE=code.exe to simulate a foreground app.
     pub fn foreground_app() -> Option<(String, Option<String>)> {
-        let exe = std::env::var("SCREENTIME_FAKE_EXE").ok().filter(|s| !s.is_empty())?;
+        let exe = std::env::var("SCREENTIME_FAKE_EXE")
+            .ok()
+            .filter(|s| !s.is_empty())?;
         Some((exe.clone(), Some(format!("/fake/{exe}"))))
     }
 
@@ -365,7 +416,10 @@ mod imp {
             if name.trim() == "lo" {
                 continue;
             }
-            let f: Vec<u64> = rest.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+            let f: Vec<u64> = rest
+                .split_whitespace()
+                .filter_map(|v| v.parse().ok())
+                .collect();
             if f.len() >= 9 {
                 out.push((i as u64, f[0], f[8]));
             }
@@ -377,10 +431,16 @@ mod imp {
     /// so the icon drawing code can be checked without Windows.
     pub fn load_icon(path: &str) -> Option<Icon> {
         std::env::var("SCREENTIME_FAKE_ICONS").ok()?;
-        let seed = path.bytes().fold(5u32, |a, b| a.wrapping_mul(33).wrapping_add(b as u32));
+        let seed = path
+            .bytes()
+            .fold(5u32, |a, b| a.wrapping_mul(33).wrapping_add(b as u32));
         let (w, h) = (48usize, 48usize);
         let mut px = vec![0u32; w * h];
-        let (r, g, b) = ((seed & 255) as f32, ((seed >> 8) & 255) as f32, ((seed >> 16) & 255) as f32);
+        let (r, g, b) = (
+            (seed & 255) as f32,
+            ((seed >> 8) & 255) as f32,
+            ((seed >> 16) & 255) as f32,
+        );
         for y in 0..h {
             for x in 0..w {
                 let (dx, dy) = (x as f32 - 23.5, y as f32 - 23.5);
@@ -400,7 +460,9 @@ mod imp {
         if let Some(d) = std::env::var_os("SCREENTIME_DIR") {
             return PathBuf::from(d);
         }
-        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let home = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
         home.join(".local/share/screentime")
     }
 

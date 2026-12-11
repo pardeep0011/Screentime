@@ -17,8 +17,12 @@ pub const CAPTION_H: f32 = 30.0;
 pub const CORNER: f32 = 14.0;
 const CHART_H: f32 = 176.0;
 const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const LIMIT_STEPS: [u32; 16] = [0, 5, 10, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 720];
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+const LIMIT_STEPS: [u32; 16] = [
+    0, 5, 10, 15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 720,
+];
 const OTHER_GREY: Color = rgb(0x8e8e93);
 const DOWN_BLUE: Color = rgb(0x0a84ff);
 const UP_ORANGE: Color = rgb(0xff9f0a);
@@ -78,8 +82,16 @@ enum Act {
 
 #[derive(Clone)]
 enum Modal {
-    Limit { exe: String, name: String, minutes: u32, cat: usize, had_limit: bool },
-    Picker { apps: Vec<(String, String)> },
+    Limit {
+        exe: String,
+        name: String,
+        minutes: u32,
+        cat: usize,
+        had_limit: bool,
+    },
+    Picker {
+        apps: Vec<(String, String)>,
+    },
 }
 
 #[derive(Clone, Copy)]
@@ -193,7 +205,11 @@ pub fn fmt_kb(kb: f32) -> String {
 }
 
 fn nice_max(v: f32, steps: &[f32]) -> f32 {
-    steps.iter().copied().find(|&s| v <= s).unwrap_or(*steps.last().unwrap())
+    steps
+        .iter()
+        .copied()
+        .find(|&s| v <= s)
+        .unwrap_or(*steps.last().unwrap())
 }
 
 /// Rounds up to 1, 2 or 5 times a power of ten (for chart axes).
@@ -225,8 +241,11 @@ fn day_label(days: i64) -> String {
 }
 
 fn hour_label(h: usize) -> &'static str {
-    ["12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM", "7 AM", "8 AM", "9 AM", "10 AM", "11 AM", "12 PM",
-     "1 PM", "2 PM", "3 PM", "4 PM", "5 PM", "6 PM", "7 PM", "8 PM", "9 PM", "10 PM", "11 PM"][h.min(23)]
+    [
+        "12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM", "7 AM", "8 AM", "9 AM", "10 AM",
+        "11 AM", "12 PM", "1 PM", "2 PM", "3 PM", "4 PM", "5 PM", "6 PM", "7 PM", "8 PM", "9 PM",
+        "10 PM", "11 PM",
+    ][h.min(23)]
 }
 
 /// Slightly springy easing used by every glass control.
@@ -439,7 +458,9 @@ impl App {
     }
 
     fn hot_idx(&self) -> Option<usize> {
-        self.hits.iter().rposition(|(r, a)| *a != Act::Nothing && r.contains(self.mx, self.my))
+        self.hits
+            .iter()
+            .rposition(|(r, a)| *a != Act::Nothing && r.contains(self.mx, self.my))
     }
 
     pub fn wants_hand(&self) -> bool {
@@ -451,7 +472,8 @@ impl App {
             return false;
         }
         let old = self.scroll;
-        self.scroll = (self.scroll - lines * 48.0).clamp(0.0, (self.content_h - self.view_h).max(0.0));
+        self.scroll =
+            (self.scroll - lines * 48.0).clamp(0.0, (self.content_h - self.view_h).max(0.0));
         old != self.scroll
     }
 
@@ -486,7 +508,9 @@ impl App {
     pub fn click(&mut self, x: f32, y: f32) -> bool {
         self.mx = x;
         self.my = y;
-        let Some(idx) = self.hot_idx() else { return false };
+        let Some(idx) = self.hot_idx() else {
+            return false;
+        };
         let act = self.hits[idx].1.clone();
         self.run(act);
         true
@@ -537,9 +561,11 @@ impl App {
                         e.1 += a.total();
                     }
                 }
-                let mut v: Vec<(String, String, u32)> = tot.into_iter().map(|(e, (n, s))| (e, n, s)).collect();
+                let mut v: Vec<(String, String, u32)> =
+                    tot.into_iter().map(|(e, (n, s))| (e, n, s)).collect();
                 v.sort_by(|a, b| b.2.cmp(&a.2));
-                let list: Vec<(String, String)> = v.into_iter().take(8).map(|(e, n, _)| (e, n)).collect();
+                let list: Vec<(String, String)> =
+                    v.into_iter().take(8).map(|(e, n, _)| (e, n)).collect();
                 if list.is_empty() {
                     self.say("Use your PC a little first, then add a limit");
                 } else {
@@ -579,18 +605,31 @@ impl App {
             Act::Win(cmd) => self.win_cmd = Some(cmd),
             Act::MMinus => {
                 if let Some(Modal::Limit { minutes, .. }) = &mut self.modal {
-                    *minutes = LIMIT_STEPS.iter().rev().copied().find(|&v| v < *minutes).unwrap_or(0);
+                    *minutes = LIMIT_STEPS
+                        .iter()
+                        .rev()
+                        .copied()
+                        .find(|&v| v < *minutes)
+                        .unwrap_or(0);
                 }
             }
             Act::MPlus => {
                 if let Some(Modal::Limit { minutes, .. }) = &mut self.modal {
-                    *minutes = LIMIT_STEPS.iter().copied().find(|&v| v > *minutes).unwrap_or(*minutes);
+                    *minutes = LIMIT_STEPS
+                        .iter()
+                        .copied()
+                        .find(|&v| v > *minutes)
+                        .unwrap_or(*minutes);
                 }
             }
             Act::MCatPrev | Act::MCatNext => {
                 if let Some(Modal::Limit { cat, .. }) = &mut self.modal {
                     let n = apps::CATEGORIES.len() + 1;
-                    *cat = if act == Act::MCatNext { (*cat + 1) % n } else { (*cat + n - 1) % n };
+                    *cat = if act == Act::MCatNext {
+                        (*cat + 1) % n
+                    } else {
+                        (*cat + n - 1) % n
+                    };
                 }
             }
             Act::MCancel => self.modal = None,
@@ -601,7 +640,10 @@ impl App {
                 self.run(Act::MSave);
             }
             Act::MSave => {
-                if let Some(Modal::Limit { exe, minutes, cat, .. }) = self.modal.take() {
+                if let Some(Modal::Limit {
+                    exe, minutes, cat, ..
+                }) = self.modal.take()
+                {
                     {
                         let mut st = store::lock(&self.shared);
                         if minutes == 0 {
@@ -613,7 +655,8 @@ impl App {
                         if cat == 0 {
                             st.cat_override.remove(&exe);
                         } else {
-                            st.cat_override.insert(exe.clone(), apps::CATEGORIES[cat - 1].to_string());
+                            st.cat_override
+                                .insert(exe.clone(), apps::CATEGORIES[cat - 1].to_string());
                         }
                         store::save_categories(&st.dir, &st.cat_override);
                     }
@@ -751,13 +794,25 @@ impl App {
 
     fn card(&self, c: &mut Canvas, r: Rect) {
         c.rrect(r, 12.0, self.th.line);
-        c.rrect(Rect::new(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0), 11.0, self.th.card);
+        c.rrect(
+            Rect::new(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0),
+            11.0,
+            self.th.card,
+        );
     }
 
     // ------------------------------------------------- liquid-glass bits --
 
     /// Sliding glass pill behind the selected item of a segmented control.
-    fn glass_seg(&mut self, c: &mut Canvas, r: Rect, labels: &[&str], sel: usize, key: &'static str, acts: Vec<Act>) {
+    fn glass_seg(
+        &mut self,
+        c: &mut Canvas,
+        r: Rect,
+        labels: &[&str],
+        sel: usize,
+        key: &'static str,
+        acts: Vec<Act>,
+    ) {
         let th = self.th;
         c.rrect(r, 9.0, th.seg);
         let n = labels.len();
@@ -766,7 +821,11 @@ impl App {
         let pw = sw + st * 12.0;
         let px = (r.x + 2.0 + pos * sw - st * 6.0).clamp(r.x + 1.0, r.x + r.w - 1.0 - pw);
         let pill = Rect::new(px, r.y + 2.0, pw, r.h - 4.0);
-        c.rrect(Rect::new(pill.x, pill.y + 1.5, pill.w, pill.h), 7.5, [0, 0, 0, 44]);
+        c.rrect(
+            Rect::new(pill.x, pill.y + 1.5, pill.w, pill.h),
+            7.5,
+            [0, 0, 0, 44],
+        );
         c.rrect(pill, 7.5, th.segsel);
         c.rrect_grad(
             Rect::new(pill.x + 1.0, pill.y + 1.0, pill.w - 2.0, pill.h * 0.55),
@@ -778,7 +837,14 @@ impl App {
         for (i, l) in labels.iter().enumerate() {
             let cell = Rect::new(r.x + 2.0 + i as f32 * sw, r.y + 2.0, sw, r.h - 4.0);
             self.hit(cell, acts[i].clone());
-            c.text_center(cell.x + cell.w / 2.0, cell.y + (cell.h - 15.0) / 2.0, l, 13.0, i == sel, th.txt);
+            c.text_center(
+                cell.x + cell.w / 2.0,
+                cell.y + (cell.h - 15.0) / 2.0,
+                l,
+                13.0,
+                i == sel,
+                th.txt,
+            );
         }
     }
 
@@ -852,7 +918,11 @@ impl App {
         let ph = 34.0 + st * 6.0;
         let py = top + pos * step - st * 3.0;
         let pill = Rect::new(10.0, py, SIDE - 20.0, ph);
-        c.rrect(Rect::new(pill.x, pill.y + 1.5, pill.w, pill.h), 9.0, [0, 0, 0, 30]);
+        c.rrect(
+            Rect::new(pill.x, pill.y + 1.5, pill.w, pill.h),
+            9.0,
+            [0, 0, 0, 30],
+        );
         c.rrect_grad(pill, 9.0, lerp_color(th.sel, rgb(0xffffff), 0.12), th.sel);
         c.rrect_grad(
             Rect::new(pill.x + 1.0, pill.y + 1.0, pill.w - 2.0, pill.h * 0.5),
@@ -870,7 +940,12 @@ impl App {
                 c.rrect(r, 9.0, [127, 127, 127, 40]);
             }
             let (ix, iy) = (r.x + 10.0, r.y + 6.0);
-            c.rrect_grad(Rect::new(ix, iy, 22.0, 22.0), 6.0, lerp_color(*col, rgb(0xffffff), 0.18), *col);
+            c.rrect_grad(
+                Rect::new(ix, iy, 22.0, 22.0),
+                6.0,
+                lerp_color(*col, rgb(0xffffff), 0.18),
+                *col,
+            );
             let w = rgb(0xffffff);
             let (cx, cy) = (ix + 11.0, iy + 11.0);
             match i {
@@ -899,11 +974,25 @@ impl App {
                     c.ring(cx, cy, 4.2, 2.4, w);
                     for k in 0..8 {
                         let a = k as f32 * std::f32::consts::FRAC_PI_4;
-                        c.line(cx + a.cos() * 5.2, cy + a.sin() * 5.2, cx + a.cos() * 7.2, cy + a.sin() * 7.2, 2.0, w);
+                        c.line(
+                            cx + a.cos() * 5.2,
+                            cy + a.sin() * 5.2,
+                            cx + a.cos() * 7.2,
+                            cy + a.sin() * 7.2,
+                            2.0,
+                            w,
+                        );
                     }
                 }
             }
-            c.text(r.x + 42.0, r.y + 8.0, label, 13.0, on, if on { rgb(0xffffff) } else { th.txt });
+            c.text(
+                r.x + 42.0,
+                r.y + 8.0,
+                label,
+                13.0,
+                on,
+                if on { rgb(0xffffff) } else { th.txt },
+            );
         }
     }
 
@@ -914,7 +1003,16 @@ impl App {
     }
 
     /// App icon (or a colored letter tile when the icon can't be read).
-    fn app_icon(&mut self, c: &mut Canvas, x: f32, y: f32, size: f32, exe: &str, name: &str, color: Color) {
+    fn app_icon(
+        &mut self,
+        c: &mut Canvas,
+        x: f32,
+        y: f32,
+        size: f32,
+        exe: &str,
+        name: &str,
+        color: Color,
+    ) {
         if !self.icons.contains_key(exe) {
             // Only remember the result once we know where the app lives; the
             // path is recorded the first time the app is seen in front.
@@ -932,9 +1030,25 @@ impl App {
         if let Some(Some(icon)) = self.icons.get(exe) {
             c.draw_icon(Rect::new(x, y, size, size), icon);
         } else {
-            c.rrect_grad(Rect::new(x, y, size, size), size * 0.24, lerp_color(color, rgb(0xffffff), 0.2), color);
-            let letter: String = name.chars().next().map(|ch| ch.to_uppercase().collect()).unwrap_or_default();
-            c.text_center(x + size / 2.0, y + size * 0.26, &letter, size * 0.47, true, rgb(0xffffff));
+            c.rrect_grad(
+                Rect::new(x, y, size, size),
+                size * 0.24,
+                lerp_color(color, rgb(0xffffff), 0.2),
+                color,
+            );
+            let letter: String = name
+                .chars()
+                .next()
+                .map(|ch| ch.to_uppercase().collect())
+                .unwrap_or_default();
+            c.text_center(
+                x + size / 2.0,
+                y + size * 0.26,
+                &letter,
+                size * 0.47,
+                true,
+                rgb(0xffffff),
+            );
         }
     }
 
@@ -944,7 +1058,14 @@ impl App {
         c.text(cx, y, title, 22.0, true, th.txt);
         let seg = Rect::new(cx + cw - 150.0, y + 1.0, 150.0, 28.0);
         let sel = if self.mode == Mode::Day { 0 } else { 1 };
-        self.glass_seg(c, seg, &["Day", "Week"], sel, "seg_mode", vec![Act::SetMode(Mode::Day), Act::SetMode(Mode::Week)]);
+        self.glass_seg(
+            c,
+            seg,
+            &["Day", "Week"],
+            sel,
+            "seg_mode",
+            vec![Act::SetMode(Mode::Day), Act::SetMode(Mode::Week)],
+        );
         let by = y + 42.0;
         let prev = Rect::new(cx, by, 28.0, 28.0);
         let hot = self.hit(prev, Act::Prev);
@@ -976,14 +1097,29 @@ impl App {
 
     /// Draws the grid and the data in the chosen style. `top` is the y of the
     /// plot area; returns the y after the x labels.
-    fn chart(&mut self, c: &mut Canvas, ch: &Chart, left: f32, right_axis: f32, top: f32, height: f32) -> f32 {
+    fn chart(
+        &mut self,
+        c: &mut Canvas,
+        ch: &Chart,
+        left: f32,
+        right_axis: f32,
+        top: f32,
+        height: f32,
+    ) -> f32 {
         let th = self.th;
         let right = right_axis - 44.0;
         let cw = right - left;
         for f in [0.0f32, 0.5, 1.0] {
             let gy = top + height * (1.0 - f);
             c.fill_rect(Rect::new(left, gy, cw, 1.0), th.grid);
-            c.text(right + 8.0, gy - 7.0, &(ch.axis)(ch.ymax * f), 11.0, false, th.sub);
+            c.text(
+                right + 8.0,
+                gy - 7.0,
+                &(ch.axis)(ch.ymax * f),
+                11.0,
+                false,
+                th.sub,
+            );
         }
         let n = ch.cols.len();
         let bw = (cw - ch.gap * (n as f32 - 1.0)) / n as f32;
@@ -993,8 +1129,17 @@ impl App {
         // hover band + tooltip (same for every style)
         let mut hover: Option<usize> = None;
         for i in 0..n {
-            let col_rect = Rect::new(left + i as f32 * (bw + ch.gap) - ch.gap / 2.0, top, bw + ch.gap, height);
-            let hot = if ch.clickable { self.hit(col_rect, Act::Bar(i)) } else { col_rect.contains(self.mx, self.my) };
+            let col_rect = Rect::new(
+                left + i as f32 * (bw + ch.gap) - ch.gap / 2.0,
+                top,
+                bw + ch.gap,
+                height,
+            );
+            let hot = if ch.clickable {
+                self.hit(col_rect, Act::Bar(i))
+            } else {
+                col_rect.contains(self.mx, self.my)
+            };
             if hot {
                 c.rrect(col_rect, 4.0, [127, 127, 127, 28]);
                 self.tip = Some(ch.tips[i].clone());
@@ -1002,7 +1147,11 @@ impl App {
             }
         }
 
-        let totals: Vec<f32> = ch.cols.iter().map(|s| s.iter().map(|x| x.1).sum()).collect();
+        let totals: Vec<f32> = ch
+            .cols
+            .iter()
+            .map(|s| s.iter().map(|x| x.1).sum())
+            .collect();
         match ch.style {
             1 => {
                 // line
@@ -1015,7 +1164,11 @@ impl App {
                     vec![(ch.accent, totals.clone())]
                 };
                 for (col, vals) in &lines {
-                    let pts: Vec<(f32, f32)> = vals.iter().enumerate().map(|(i, v)| (x_of(i), y_of(*v))).collect();
+                    let pts: Vec<(f32, f32)> = vals
+                        .iter()
+                        .enumerate()
+                        .map(|(i, v)| (x_of(i), y_of(*v)))
+                        .collect();
                     if !ch.per_series_lines && pts.len() >= 2 {
                         let mut poly = pts.clone();
                         poly.push((pts[pts.len() - 1].0, top + height));
@@ -1040,7 +1193,8 @@ impl App {
                 for k in 0..nser {
                     let above: Vec<f32> = (0..n).map(|i| below[i] + ch.cols[i][k].1).collect();
                     if above.iter().zip(&below).any(|(a, b)| a > b) {
-                        let mut poly: Vec<(f32, f32)> = (0..n).map(|i| (x_of(i), y_of(above[i]))).collect();
+                        let mut poly: Vec<(f32, f32)> =
+                            (0..n).map(|i| (x_of(i), y_of(above[i]))).collect();
                         poly.extend((0..n).rev().map(|i| (x_of(i), y_of(below[i]))));
                         c.fill_poly(&poly, alpha(ch.cols[0][k].0, 232));
                     }
@@ -1058,7 +1212,11 @@ impl App {
                             continue;
                         }
                         let sh = (v / ch.ymax).min(1.0) * height;
-                        let rt = if Some(j) == top_idx { (bw / 2.0).min(4.0) } else { 0.0 };
+                        let rt = if Some(j) == top_idx {
+                            (bw / 2.0).min(4.0)
+                        } else {
+                            0.0
+                        };
                         if sh >= 0.6 {
                             c.rrect4(Rect::new(x, bottom - sh, bw, sh), [rt, rt, 0.0, 0.0], *col);
                         }
@@ -1079,7 +1237,14 @@ impl App {
                     continue;
                 }
             }
-            c.text_center(x_of(i), ly, label, 11.0, *today, if *today { th.txt } else { th.sub });
+            c.text_center(
+                x_of(i),
+                ly,
+                label,
+                11.0,
+                *today,
+                if *today { th.txt } else { th.sub },
+            );
         }
         ly + 18.0
     }
@@ -1087,7 +1252,16 @@ impl App {
     /// Donut chart in place of the plot area. Returns nothing; draws into
     /// the area `top..top+height` centered in `left..right`.
     #[allow(clippy::too_many_arguments)]
-    fn donut(&mut self, c: &mut Canvas, series: &[Series], left: f32, right: f32, top: f32, height: f32, center_text: &str) {
+    fn donut(
+        &mut self,
+        c: &mut Canvas,
+        series: &[Series],
+        left: f32,
+        right: f32,
+        top: f32,
+        height: f32,
+        center_text: &str,
+    ) {
         let th = self.th;
         let total: f32 = series.iter().map(|s| s.total()).sum();
         let (cx, cy) = ((left + right) / 2.0, top + height / 2.0);
@@ -1118,13 +1292,21 @@ impl App {
                     continue;
                 }
                 let grow = if hot == Some(i) { 4.0 } else { 0.0 };
-                let (a0, a1) = (a + gap / 2.0, (a + span - gap / 2.0).max(a + gap / 2.0 + 0.01));
+                let (a0, a1) = (
+                    a + gap / 2.0,
+                    (a + span - gap / 2.0).max(a + gap / 2.0 + 0.01),
+                );
                 c.ring_arc(cx, cy, r_in, r_out + grow, a0, a1, s.color);
                 a += span;
             }
             if let Some(i) = hot {
                 let s = &series[i];
-                self.tip = Some(format!("{}: {} ({}%)", s.label, self.fmt_series(s), (s.total() / total * 100.0).round() as u32));
+                self.tip = Some(format!(
+                    "{}: {} ({}%)",
+                    s.label,
+                    self.fmt_series(s),
+                    (s.total() / total * 100.0).round() as u32
+                ));
             }
         }
         c.text_center(cx, cy - 18.0, center_text, 24.0, true, th.txt);
@@ -1140,7 +1322,11 @@ impl App {
     }
 
     /// Lays out colored legend entries in rows; returns positions and height.
-    fn legend_layout(c: &mut Canvas, items: &[(Color, String, String)], inner_w: f32) -> (Vec<(f32, f32)>, f32) {
+    fn legend_layout(
+        c: &mut Canvas,
+        items: &[(Color, String, String)],
+        inner_w: f32,
+    ) -> (Vec<(f32, f32)>, f32) {
         let mut pos = vec![];
         let (mut lx, mut ly) = (0.0f32, 0.0f32);
         for (_, label, val) in items {
@@ -1152,11 +1338,22 @@ impl App {
             pos.push((lx, ly));
             lx += w + 22.0;
         }
-        let h = if items.is_empty() { 0.0 } else { ly + 24.0 + 28.0 };
+        let h = if items.is_empty() {
+            0.0
+        } else {
+            ly + 24.0 + 28.0
+        };
         (pos, h)
     }
 
-    fn legend_draw(&self, c: &mut Canvas, items: &[(Color, String, String)], pos: &[(f32, f32)], x: f32, y: f32) {
+    fn legend_draw(
+        &self,
+        c: &mut Canvas,
+        items: &[(Color, String, String)],
+        pos: &[(f32, f32)],
+        x: f32,
+        y: f32,
+    ) {
         let th = self.th;
         if items.is_empty() {
             return;
@@ -1172,7 +1369,11 @@ impl App {
     /// Splits the range into colored series: the busiest apps (each in its
     /// own color) or the categories.
     fn build_series(&self, data: &[DayView]) -> Vec<Series> {
-        let npts = if self.mode == Mode::Day { 24 } else { data.len() };
+        let npts = if self.mode == Mode::Day {
+            24
+        } else {
+            data.len()
+        };
         let point_vals = |a: &crate::model::AppDay, di: usize| -> Vec<f32> {
             if self.mode == Mode::Day {
                 a.h.iter().map(|v| *v as f32).collect()
@@ -1194,14 +1395,22 @@ impl App {
                     }
                 }
                 if vals.iter().sum::<f32>() > 0.0 {
-                    out.push(Series { label: cat.to_string(), color: cat_color(cat), vals });
+                    out.push(Series {
+                        label: cat.to_string(),
+                        color: cat_color(cat),
+                        vals,
+                    });
                 }
             }
         } else {
             let mut per_app: HashMap<&str, (String, u32, Vec<f32>)> = HashMap::new();
             for (di, d) in data.iter().enumerate() {
                 for a in &d.apps {
-                    let e = per_app.entry(a.exe.as_str()).or_insert((a.name.clone(), a.color, vec![0f32; npts]));
+                    let e = per_app.entry(a.exe.as_str()).or_insert((
+                        a.name.clone(),
+                        a.color,
+                        vec![0f32; npts],
+                    ));
                     for (i, v) in point_vals(a, di).iter().enumerate() {
                         e.2[i] += v;
                     }
@@ -1210,12 +1419,18 @@ impl App {
             let mut list: Vec<(&str, (String, u32, Vec<f32>))> = per_app.into_iter().collect();
             list.sort_by(|a, b| {
                 let (ta, tb) = (a.1 .2.iter().sum::<f32>(), b.1 .2.iter().sum::<f32>());
-                tb.partial_cmp(&ta).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(b.0))
+                tb.partial_cmp(&ta)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then(a.0.cmp(b.0))
             });
             let mut other = vec![0f32; npts];
             for (i, (_, (name, color, vals))) in list.into_iter().enumerate() {
                 if i < 5 {
-                    out.push(Series { label: name, color: rgb(color), vals });
+                    out.push(Series {
+                        label: name,
+                        color: rgb(color),
+                        vals,
+                    });
                 } else {
                     for (k, v) in vals.iter().enumerate() {
                         other[k] += v;
@@ -1223,10 +1438,18 @@ impl App {
                 }
             }
             if other.iter().sum::<f32>() > 0.0 {
-                out.push(Series { label: "Other apps".to_string(), color: OTHER_GREY, vals: other });
+                out.push(Series {
+                    label: "Other apps".to_string(),
+                    color: OTHER_GREY,
+                    vals: other,
+                });
             }
         }
-        out.sort_by(|a, b| b.total().partial_cmp(&a.total()).unwrap_or(std::cmp::Ordering::Equal));
+        out.sort_by(|a, b| {
+            b.total()
+                .partial_cmp(&a.total())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         // "Other apps" always sits on top of the stack
         if let Some(i) = out.iter().position(|s| s.label == "Other apps") {
             let o = out.remove(i);
@@ -1236,13 +1459,22 @@ impl App {
     }
 
     fn cols_of(series: &[Series], n: usize) -> Vec<Vec<(Color, f32)>> {
-        (0..n).map(|i| series.iter().map(|s| (s.color, s.vals.get(i).copied().unwrap_or(0.0))).collect()).collect()
+        (0..n)
+            .map(|i| {
+                series
+                    .iter()
+                    .map(|s| (s.color, s.vals.get(i).copied().unwrap_or(0.0)))
+                    .collect()
+            })
+            .collect()
     }
 
     fn x_labels(&self, data: &[DayView]) -> (Vec<(String, bool)>, Vec<String>, f32, Option<usize>) {
         match self.mode {
             Mode::Day => (
-                (0..24).map(|h| (hour_label(h).to_string(), false)).collect(),
+                (0..24)
+                    .map(|h| (hour_label(h).to_string(), false))
+                    .collect(),
                 (0..24).map(|h| hour_label(h).to_string()).collect(),
                 3.0,
                 Some(6),
@@ -1250,8 +1482,12 @@ impl App {
             Mode::Week => {
                 let today = self.today_days();
                 (
-                    data.iter().map(|d| (WEEKDAYS[weekday(d.days)].to_string(), d.days == today)).collect(),
-                    data.iter().map(|d| format!("{} {}", WEEKDAYS[weekday(d.days)], day_label(d.days))).collect(),
+                    data.iter()
+                        .map(|d| (WEEKDAYS[weekday(d.days)].to_string(), d.days == today))
+                        .collect(),
+                    data.iter()
+                        .map(|d| format!("{} {}", WEEKDAYS[weekday(d.days)], day_label(d.days)))
+                        .collect(),
                     10.0,
                     None,
                 )
@@ -1267,20 +1503,34 @@ impl App {
         let mut totals: HashMap<String, (String, String, u32, u32)> = HashMap::new();
         for d in data {
             for a in &d.apps {
-                let e = totals.entry(a.exe.clone()).or_insert((a.name.clone(), a.cat.clone(), a.color, 0));
+                let e = totals.entry(a.exe.clone()).or_insert((
+                    a.name.clone(),
+                    a.cat.clone(),
+                    a.color,
+                    0,
+                ));
                 e.3 += a.total();
             }
         }
-        let mut list: Vec<(String, String, String, u32, u32)> =
-            totals.into_iter().map(|(e, (n, c, col, s))| (e, n, c, col, s)).collect();
+        let mut list: Vec<(String, String, String, u32, u32)> = totals
+            .into_iter()
+            .map(|(e, (n, c, col, s))| (e, n, c, col, s))
+            .collect();
         list.sort_by(|a, b| b.4.cmp(&a.4).then(a.0.cmp(&b.0)));
         let total: f32 = list.iter().map(|a| a.4 as f32).sum();
         let ndays = data.len().max(1) as f32;
 
         let series = self.build_series(data);
-        let npts = if self.mode == Mode::Day { 24 } else { data.len() };
+        let npts = if self.mode == Mode::Day {
+            24
+        } else {
+            data.len()
+        };
         let cols = Self::cols_of(&series, npts);
-        let mx = cols.iter().map(|s| s.iter().map(|x| x.1).sum::<f32>()).fold(0.0, f32::max);
+        let mx = cols
+            .iter()
+            .map(|s| s.iter().map(|x| x.1).sum::<f32>())
+            .fold(0.0, f32::max);
         let (labels, names, gap, every) = self.x_labels(data);
         let tips: Vec<String> = names
             .iter()
@@ -1290,27 +1540,57 @@ impl App {
         let (ymax, avg) = match self.mode {
             Mode::Day => (nice_max(mx, &[900.0, 1800.0, 2700.0, 3600.0]), 0.0),
             Mode::Week => (
-                nice_max(mx, &[3600.0, 7200.0, 14400.0, 21600.0, 28800.0, 43200.0, 57600.0, 86400.0]),
+                nice_max(
+                    mx,
+                    &[
+                        3600.0, 7200.0, 14400.0, 21600.0, 28800.0, 43200.0, 57600.0, 86400.0,
+                    ],
+                ),
                 total / ndays,
             ),
         };
 
         let mut sorted: Vec<&Series> = series.iter().collect();
-        sorted.sort_by(|a, b| b.total().partial_cmp(&a.total()).unwrap_or(std::cmp::Ordering::Equal));
-        let items: Vec<(Color, String, String)> =
-            sorted.iter().map(|s| (s.color, s.label.clone(), fmt(s.total()))).collect();
+        sorted.sort_by(|a, b| {
+            b.total()
+                .partial_cmp(&a.total())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        let items: Vec<(Color, String, String)> = sorted
+            .iter()
+            .map(|s| (s.color, s.label.clone(), fmt(s.total())))
+            .collect();
         let (lpos, legend_h) = Self::legend_layout(c, &items, cw - 40.0);
 
         let card_h = 94.0 + CHART_H + 28.0 + legend_h + 8.0;
         self.card(c, Rect::new(cx, y, cw, card_h));
         c.text(cx + 20.0, y + 18.0, "SCREEN TIME", 11.0, true, th.sub);
-        let big = if self.mode == Mode::Week { total / ndays } else { total };
+        let big = if self.mode == Mode::Week {
+            total / ndays
+        } else {
+            total
+        };
         let bw_ = c.text(cx + 20.0, y + 34.0, &fmt(big), 34.0, true, th.txt);
         if self.mode == Mode::Week {
-            c.text(cx + 20.0 + bw_ + 10.0, y + 52.0, "Daily average", 13.0, false, th.sub);
+            c.text(
+                cx + 20.0 + bw_ + 10.0,
+                y + 52.0,
+                "Daily average",
+                13.0,
+                false,
+                th.sub,
+            );
         }
         let after = if self.settings.chart == 3 {
-            self.donut(c, &series, cx + 20.0, cx + cw - 20.0, y + 94.0, CHART_H, &fmt(total));
+            self.donut(
+                c,
+                &series,
+                cx + 20.0,
+                cx + cw - 20.0,
+                y + 94.0,
+                CHART_H,
+                &fmt(total),
+            );
             y + 94.0 + CHART_H + 28.0
         } else {
             let axis = fmt_axis;
@@ -1338,33 +1618,87 @@ impl App {
         y += card_h + 16.0;
 
         // Most Used
-        let shown = if self.show_all { list.len() } else { list.len().min(8) };
+        let shown = if self.show_all {
+            list.len()
+        } else {
+            list.len().min(8)
+        };
         let more = list.len() > 8;
-        let body_h = if list.is_empty() { 110.0 } else { shown as f32 * 56.0 + if more { 34.0 } else { 0.0 } };
+        let body_h = if list.is_empty() {
+            110.0
+        } else {
+            shown as f32 * 56.0 + if more { 34.0 } else { 0.0 }
+        };
         let card = Rect::new(cx, y, cw, 46.0 + body_h + 10.0);
         self.card(c, card);
         c.text(cx + 20.0, y + 18.0, "MOST USED", 11.0, true, th.sub);
         let mut ry = y + 42.0;
         if list.is_empty() {
-            c.text_center(cx + cw / 2.0, ry + 28.0, "No activity recorded yet.", 14.0, true, th.txt);
-            c.text_center(cx + cw / 2.0, ry + 52.0, "Keep using your PC - usage shows up here within a minute.", 12.0, false, th.sub);
+            c.text_center(
+                cx + cw / 2.0,
+                ry + 28.0,
+                "No activity recorded yet.",
+                14.0,
+                true,
+                th.txt,
+            );
+            c.text_center(
+                cx + cw / 2.0,
+                ry + 52.0,
+                "Keep using your PC - usage shows up here within a minute.",
+                12.0,
+                false,
+                th.sub,
+            );
         } else {
             let top = list[0].4.max(1) as f32;
             for (exe, name, cat, color, secs) in list.iter().take(shown) {
-                self.app_row(c, Rect::new(cx + 8.0, ry, cw - 16.0, 52.0), exe, name, cat, rgb(*color), *secs as f32 / top, &fmt(*secs as f32), None);
+                self.app_row(
+                    c,
+                    Rect::new(cx + 8.0, ry, cw - 16.0, 52.0),
+                    exe,
+                    name,
+                    cat,
+                    rgb(*color),
+                    *secs as f32 / top,
+                    &fmt(*secs as f32),
+                    None,
+                );
                 ry += 56.0;
             }
             if more {
                 let r = Rect::new(cx + 14.0, ry + 2.0, 120.0, 26.0);
                 self.hit(r, Act::More);
-                c.text(r.x + 6.0, r.y + 4.0, if self.show_all { "Show Less" } else { "Show More" }, 13.0, false, th.sel);
+                c.text(
+                    r.x + 6.0,
+                    r.y + 4.0,
+                    if self.show_all {
+                        "Show Less"
+                    } else {
+                        "Show More"
+                    },
+                    13.0,
+                    false,
+                    th.sel,
+                );
             }
         }
         y + card.h
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn app_row(&mut self, c: &mut Canvas, r: Rect, exe: &str, name: &str, cat: &str, color: Color, frac: f32, right: &str, right_col: Option<Color>) {
+    fn app_row(
+        &mut self,
+        c: &mut Canvas,
+        r: Rect,
+        exe: &str,
+        name: &str,
+        cat: &str,
+        color: Color,
+        frac: f32,
+        right: &str,
+        right_col: Option<Color>,
+    ) {
         let th = self.th;
         if self.hit(r, Act::OpenApp(exe.to_string())) {
             c.rrect(r, 8.0, [127, 127, 127, 26]);
@@ -1379,39 +1713,94 @@ impl App {
         c.rrect(Rect::new(tx, r.y + 40.0, max_w, 6.0), 3.0, th.track);
         let fw = (max_w * frac.clamp(0.0, 1.0)).max(if frac > 0.0 { 6.0 } else { 0.0 });
         if fw > 0.0 {
-            c.rrect_grad(Rect::new(tx, r.y + 40.0, fw, 6.0), 3.0, lerp_color(color, rgb(0xffffff), 0.25), color);
+            c.rrect_grad(
+                Rect::new(tx, r.y + 40.0, fw, 6.0),
+                3.0,
+                lerp_color(color, rgb(0xffffff), 0.25),
+                color,
+            );
         }
-        c.text_right(r.x + r.w - 8.0, r.y + 16.0, right, 13.0, true, right_col.unwrap_or(th.txt));
+        c.text_right(
+            r.x + r.w - 8.0,
+            r.y + 16.0,
+            right,
+            13.0,
+            true,
+            right_col.unwrap_or(th.txt),
+        );
     }
 
     fn draw_pickups(&mut self, c: &mut Canvas, data: &[DayView], cx: f32, y: f32, cw: f32) -> f32 {
         let th = self.th;
         let y = self.header(c, "Pickups", cx, y, cw);
-        let total: f32 = data.iter().map(|d| d.pickups.iter().sum::<u32>() as f32).sum();
+        let total: f32 = data
+            .iter()
+            .map(|d| d.pickups.iter().sum::<u32>() as f32)
+            .sum();
         let ndays = data.len().max(1) as f32;
         let orange = rgb(0xff9f0a);
-        let npts = if self.mode == Mode::Day { 24 } else { data.len() };
+        let npts = if self.mode == Mode::Day {
+            24
+        } else {
+            data.len()
+        };
         let vals: Vec<f32> = match self.mode {
             Mode::Day => data[0].pickups.iter().map(|v| *v as f32).collect(),
-            Mode::Week => data.iter().map(|d| d.pickups.iter().sum::<u32>() as f32).collect(),
+            Mode::Week => data
+                .iter()
+                .map(|d| d.pickups.iter().sum::<u32>() as f32)
+                .collect(),
         };
         let (labels, names, gap, every) = self.x_labels(data);
-        let tips: Vec<String> = names.iter().zip(&vals).map(|(n, v)| format!("{}: {}", n, *v as u32)).collect();
+        let tips: Vec<String> = names
+            .iter()
+            .zip(&vals)
+            .map(|(n, v)| format!("{}: {}", n, *v as u32))
+            .collect();
         let mx = vals.iter().copied().fold(0.0, f32::max);
         let (ymax, avg) = match self.mode {
             Mode::Day => (nice_max(mx, &[4.0, 8.0, 12.0, 20.0, 40.0, 80.0]), 0.0),
-            Mode::Week => (nice_max(mx, &[10.0, 20.0, 40.0, 80.0, 160.0, 320.0]), total / ndays),
+            Mode::Week => (
+                nice_max(mx, &[10.0, 20.0, 40.0, 80.0, 160.0, 320.0]),
+                total / ndays,
+            ),
         };
         let cols: Vec<Vec<(Color, f32)>> = (0..npts).map(|i| vec![(orange, vals[i])]).collect();
         let note = "A pickup is counted each time you come back to your PC after being away: lock screen, sleep, or 10+ minutes without input.";
         let note_lines = wrap(c, note, cw - 40.0, 12.0);
         let card_h = 94.0 + CHART_H + 28.0 + 14.0 + note_lines.len() as f32 * 17.0 + 8.0;
         self.card(c, Rect::new(cx, y, cw, card_h));
-        c.text(cx + 20.0, y + 18.0, if self.mode == Mode::Week { "DAILY AVERAGE" } else { "TOTAL PICKUPS" }, 11.0, true, th.sub);
-        let big = if self.mode == Mode::Week { total / ndays } else { total };
-        c.text(cx + 20.0, y + 34.0, &format!("{}", big.round() as u32), 34.0, true, th.txt);
+        c.text(
+            cx + 20.0,
+            y + 18.0,
+            if self.mode == Mode::Week {
+                "DAILY AVERAGE"
+            } else {
+                "TOTAL PICKUPS"
+            },
+            11.0,
+            true,
+            th.sub,
+        );
+        let big = if self.mode == Mode::Week {
+            total / ndays
+        } else {
+            total
+        };
+        c.text(
+            cx + 20.0,
+            y + 34.0,
+            &format!("{}", big.round() as u32),
+            34.0,
+            true,
+            th.txt,
+        );
         let axis = |v: f32| format!("{}", v.round() as u32);
-        let style = if self.settings.chart == 3 { 0 } else { self.settings.chart };
+        let style = if self.settings.chart == 3 {
+            0
+        } else {
+            self.settings.chart
+        };
         let chart = Chart {
             cols,
             labels,
@@ -1438,31 +1827,54 @@ impl App {
     fn draw_internet(&mut self, c: &mut Canvas, data: &[DayView], cx: f32, y: f32, cw: f32) -> f32 {
         let th = self.th;
         let y = self.header(c, "Internet", cx, y, cw);
-        let npts = if self.mode == Mode::Day { 24 } else { data.len() };
+        let npts = if self.mode == Mode::Day {
+            24
+        } else {
+            data.len()
+        };
         let (dn, up): (Vec<f32>, Vec<f32>) = match self.mode {
             Mode::Day => (
                 data[0].net_dn.iter().map(|v| *v as f32).collect(),
                 data[0].net_up.iter().map(|v| *v as f32).collect(),
             ),
             Mode::Week => (
-                data.iter().map(|d| d.net_dn.iter().map(|v| *v as f32).sum()).collect(),
-                data.iter().map(|d| d.net_up.iter().map(|v| *v as f32).sum()).collect(),
+                data.iter()
+                    .map(|d| d.net_dn.iter().map(|v| *v as f32).sum())
+                    .collect(),
+                data.iter()
+                    .map(|d| d.net_up.iter().map(|v| *v as f32).sum())
+                    .collect(),
             ),
         };
         let (tdn, tup): (f32, f32) = (dn.iter().sum(), up.iter().sum());
         let ndays = data.len().max(1) as f32;
         let series = vec![
-            Series { label: "Downloaded".into(), color: DOWN_BLUE, vals: dn.clone() },
-            Series { label: "Uploaded".into(), color: UP_ORANGE, vals: up.clone() },
+            Series {
+                label: "Downloaded".into(),
+                color: DOWN_BLUE,
+                vals: dn.clone(),
+            },
+            Series {
+                label: "Uploaded".into(),
+                color: UP_ORANGE,
+                vals: up.clone(),
+            },
         ];
         let cols = Self::cols_of(&series, npts);
-        let mx = cols.iter().map(|s| s.iter().map(|x| x.1).sum::<f32>()).fold(0.0, f32::max);
+        let mx = cols
+            .iter()
+            .map(|s| s.iter().map(|x| x.1).sum::<f32>())
+            .fold(0.0, f32::max);
         let ymax = nice_ceil(mx.max(256.0));
         let (labels, names, gap, every) = self.x_labels(data);
         let tips: Vec<String> = (0..npts)
             .map(|i| format!("{}: down {}, up {}", names[i], fmt_kb(dn[i]), fmt_kb(up[i])))
             .collect();
-        let avg = if self.mode == Mode::Week { (tdn + tup) / ndays } else { 0.0 };
+        let avg = if self.mode == Mode::Week {
+            (tdn + tup) / ndays
+        } else {
+            0.0
+        };
         let items = vec![
             (DOWN_BLUE, "Downloaded".to_string(), fmt_kb(tdn)),
             (UP_ORANGE, "Uploaded".to_string(), fmt_kb(tup)),
@@ -1476,7 +1888,19 @@ impl App {
         let blocks = [
             ("DOWNLOADED", fmt_kb(tdn), DOWN_BLUE),
             ("UPLOADED", fmt_kb(tup), UP_ORANGE),
-            (if self.mode == Mode::Week { "DAILY AVERAGE" } else { "TOTAL" }, fmt_kb(if self.mode == Mode::Week { (tdn + tup) / ndays } else { tdn + tup }), th.txt),
+            (
+                if self.mode == Mode::Week {
+                    "DAILY AVERAGE"
+                } else {
+                    "TOTAL"
+                },
+                fmt_kb(if self.mode == Mode::Week {
+                    (tdn + tup) / ndays
+                } else {
+                    tdn + tup
+                }),
+                th.txt,
+            ),
         ];
         for (i, (cap, val, col)) in blocks.iter().enumerate() {
             let bx = cx + 20.0 + i as f32 * col_w;
@@ -1488,7 +1912,11 @@ impl App {
                 c.text(bx, y + 36.0, val, 20.0, true, th.txt);
             }
         }
-        let style = if self.settings.chart == 3 { 0 } else { self.settings.chart };
+        let style = if self.settings.chart == 3 {
+            0
+        } else {
+            self.settings.chart
+        };
         let axis = fmt_kb;
         let chart = Chart {
             cols,
@@ -1504,7 +1932,14 @@ impl App {
             accent: DOWN_BLUE,
             per_series_lines: true,
         };
-        let after = self.chart(c, &chart, cx + 20.0, cx + cw - 20.0, y + 20.0 + stats_h + 10.0, CHART_H);
+        let after = self.chart(
+            c,
+            &chart,
+            cx + 20.0,
+            cx + cw - 20.0,
+            y + 20.0 + stats_h + 10.0,
+            CHART_H,
+        );
         let sy = after + 8.0;
         c.fill_rect(Rect::new(cx + 20.0, sy, cw - 40.0, 1.0), th.line);
         self.legend_draw(c, &items, &lpos, cx + 20.0, sy);
@@ -1513,8 +1948,22 @@ impl App {
         if !self.settings.track_net {
             let r = Rect::new(cx, y, cw, 64.0);
             self.card(c, r);
-            c.text(cx + 20.0, y + 14.0, "Internet tracking is off", 13.0, true, th.txt);
-            c.text(cx + 20.0, y + 34.0, "Turn it on in Settings to see how much you download and upload.", 12.0, false, th.sub);
+            c.text(
+                cx + 20.0,
+                y + 14.0,
+                "Internet tracking is off",
+                13.0,
+                true,
+                th.txt,
+            );
+            c.text(
+                cx + 20.0,
+                y + 34.0,
+                "Turn it on in Settings to see how much you download and upload.",
+                12.0,
+                false,
+                th.sub,
+            );
             y += 80.0;
         }
 
@@ -1532,19 +1981,43 @@ impl App {
                 })
                 .collect(),
             Mode::Day => {
-                let mut hrs: Vec<(usize, f32, f32)> =
-                    (0..24).map(|h| (h, dn[h], up[h])).filter(|x| x.1 + x.2 > 0.0).collect();
-                hrs.sort_by(|a, b| (b.1 + b.2).partial_cmp(&(a.1 + a.2)).unwrap_or(std::cmp::Ordering::Equal));
-                hrs.into_iter().take(5).map(|(h, d, u)| (hour_label(h).to_string(), d, u)).collect()
+                let mut hrs: Vec<(usize, f32, f32)> = (0..24)
+                    .map(|h| (h, dn[h], up[h]))
+                    .filter(|x| x.1 + x.2 > 0.0)
+                    .collect();
+                hrs.sort_by(|a, b| {
+                    (b.1 + b.2)
+                        .partial_cmp(&(a.1 + a.2))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+                hrs.into_iter()
+                    .take(5)
+                    .map(|(h, d, u)| (hour_label(h).to_string(), d, u))
+                    .collect()
             }
         };
-        let title = if self.mode == Mode::Week { "EACH DAY" } else { "BUSIEST HOURS" };
+        let title = if self.mode == Mode::Week {
+            "EACH DAY"
+        } else {
+            "BUSIEST HOURS"
+        };
         let top_total = rows.iter().map(|r| r.1 + r.2).fold(1.0, f32::max);
-        let body = if rows.is_empty() { 60.0 } else { rows.len() as f32 * 40.0 + 6.0 };
+        let body = if rows.is_empty() {
+            60.0
+        } else {
+            rows.len() as f32 * 40.0 + 6.0
+        };
         self.card(c, Rect::new(cx, y, cw, 46.0 + body));
         c.text(cx + 20.0, y + 18.0, title, 11.0, true, th.sub);
         if rows.is_empty() {
-            c.text_center(cx + cw / 2.0, y + 56.0, "No internet usage recorded yet.", 13.0, false, th.sub);
+            c.text_center(
+                cx + cw / 2.0,
+                y + 56.0,
+                "No internet usage recorded yet.",
+                13.0,
+                false,
+                th.sub,
+            );
         }
         let mut ry = y + 42.0;
         for (label, d, u) in &rows {
@@ -1557,10 +2030,18 @@ impl App {
             c.rrect(Rect::new(cx + 20.0, ry + 24.0, bar_w, 6.0), 3.0, th.track);
             let (wd, wu) = (bar_w * d / top_total, bar_w * u / top_total);
             if wd > 0.0 {
-                c.rrect(Rect::new(cx + 20.0, ry + 24.0, wd.max(6.0), 6.0), 3.0, DOWN_BLUE);
+                c.rrect(
+                    Rect::new(cx + 20.0, ry + 24.0, wd.max(6.0), 6.0),
+                    3.0,
+                    DOWN_BLUE,
+                );
             }
             if wu > 0.0 {
-                c.rrect(Rect::new(cx + 20.0 + wd, ry + 24.0, wu.max(6.0), 6.0), 3.0, UP_ORANGE);
+                c.rrect(
+                    Rect::new(cx + 20.0 + wd, ry + 24.0, wu.max(6.0), 6.0),
+                    3.0,
+                    UP_ORANGE,
+                );
             }
             ry += 40.0;
         }
@@ -1583,21 +2064,58 @@ impl App {
         c.line(x + 3.6, y + 1.6 * d, x, y + 5.2 * d, 2.0, col);
     }
 
-    fn draw_limits(&mut self, c: &mut Canvas, limits: &[(String, String, u32)], cx: f32, y: f32, cw: f32) -> f32 {
+    fn draw_limits(
+        &mut self,
+        c: &mut Canvas,
+        limits: &[(String, String, u32)],
+        cx: f32,
+        y: f32,
+        cw: f32,
+    ) -> f32 {
         let th = self.th;
         c.text(cx, y, "App Limits", 22.0, true, th.txt);
         let b = Rect::new(cx + cw - 110.0, y, 110.0, 30.0);
         let hot = self.hit(b, Act::AddLimit);
-        c.rrect_grad(b, 9.0, if hot { rgb(0x4aa3ff) } else { rgb(0x2b93ff) }, th.sel);
+        c.rrect_grad(
+            b,
+            9.0,
+            if hot { rgb(0x4aa3ff) } else { rgb(0x2b93ff) },
+            th.sel,
+        );
         c.rrect_stroke(b, 9.0, 1.0, [255, 255, 255, 60]);
-        c.text_center(b.x + 55.0, b.y + 6.0, "Add Limit...", 13.0, true, rgb(0xffffff));
+        c.text_center(
+            b.x + 55.0,
+            b.y + 6.0,
+            "Add Limit...",
+            13.0,
+            true,
+            rgb(0xffffff),
+        );
         let y = y + 46.0;
-        let body = if limits.is_empty() { 130.0 } else { limits.len() as f32 * 56.0 + 10.0 };
+        let body = if limits.is_empty() {
+            130.0
+        } else {
+            limits.len() as f32 * 56.0 + 10.0
+        };
         self.card(c, Rect::new(cx, y, cw, body + 12.0));
         if limits.is_empty() {
             c.text_center(cx + cw / 2.0, y + 40.0, "No limits set", 15.0, true, th.txt);
-            c.text_center(cx + cw / 2.0, y + 66.0, "Choose an app and a daily time limit.", 12.0, false, th.sub);
-            c.text_center(cx + cw / 2.0, y + 84.0, "You'll get a reminder when you reach it.", 12.0, false, th.sub);
+            c.text_center(
+                cx + cw / 2.0,
+                y + 66.0,
+                "Choose an app and a daily time limit.",
+                12.0,
+                false,
+                th.sub,
+            );
+            c.text_center(
+                cx + cw / 2.0,
+                y + 84.0,
+                "You'll get a reminder when you reach it.",
+                12.0,
+                false,
+                th.sub,
+            );
         } else {
             let mut ry = y + 10.0;
             for (exe, name, mins) in limits {
@@ -1605,7 +2123,11 @@ impl App {
                 let lim = *mins as f32 * 60.0;
                 let over = used >= lim;
                 let frac = (used / lim).min(1.0);
-                let right = if over { "Limit reached".to_string() } else { format!("{} left", fmt(lim - used)) };
+                let right = if over {
+                    "Limit reached".to_string()
+                } else {
+                    format!("{} left", fmt(lim - used))
+                };
                 let color = rgb(store::color_for(&mut store::lock(&self.shared), exe));
                 let r = Rect::new(cx + 8.0, ry, cw - 16.0, 52.0);
                 if self.hit(r, Act::OpenApp(exe.clone())) {
@@ -1617,13 +2139,32 @@ impl App {
                 let tw = r.w - 54.0 - rw - 24.0;
                 let nm = c.fit(name, tw, 13.0, true);
                 c.text(tx, r.y + 4.0, &nm, 13.0, true, th.txt);
-                c.text(tx, r.y + 21.0, &format!("{} of {} today", fmt(used), fmt(lim)), 11.5, false, th.sub);
+                c.text(
+                    tx,
+                    r.y + 21.0,
+                    &format!("{} of {} today", fmt(used), fmt(lim)),
+                    11.5,
+                    false,
+                    th.sub,
+                );
                 let col = if over { rgb(0xff453a) } else { color };
                 c.rrect(Rect::new(tx, r.y + 40.0, tw, 6.0), 3.0, th.track);
                 if frac > 0.0 {
-                    c.rrect_grad(Rect::new(tx, r.y + 40.0, (tw * frac).max(6.0), 6.0), 3.0, lerp_color(col, rgb(0xffffff), 0.25), col);
+                    c.rrect_grad(
+                        Rect::new(tx, r.y + 40.0, (tw * frac).max(6.0), 6.0),
+                        3.0,
+                        lerp_color(col, rgb(0xffffff), 0.25),
+                        col,
+                    );
                 }
-                c.text_right(r.x + r.w - 8.0, r.y + 16.0, &right, 13.0, true, if over { rgb(0xff453a) } else { th.txt });
+                c.text_right(
+                    r.x + r.w - 8.0,
+                    r.y + 16.0,
+                    &right,
+                    13.0,
+                    true,
+                    if over { rgb(0xff453a) } else { th.txt },
+                );
                 ry += 56.0;
             }
         }
@@ -1646,7 +2187,8 @@ impl App {
             c.text(x0, ry + 15.0, title, 13.0, true, th.txt);
             c.text(x0, ry + 35.0, sub, 12.0, false, th.sub);
         };
-        let divider = |c: &mut Canvas, ry: f32| c.fill_rect(Rect::new(x0, ry, cw - 40.0, 1.0), th.line);
+        let divider =
+            |c: &mut Canvas, ry: f32| c.fill_rect(Rect::new(x0, ry, cw - 40.0, 1.0), th.line);
 
         // 1 appearance
         row_head(c, ry, "Appearance", "System follows your Windows mode.");
@@ -1657,13 +2199,22 @@ impl App {
             &["System", "Light", "Dark"],
             self.settings.appearance as usize,
             "seg_appearance",
-            vec![Act::SetAppearance(0), Act::SetAppearance(1), Act::SetAppearance(2)],
+            vec![
+                Act::SetAppearance(0),
+                Act::SetAppearance(1),
+                Act::SetAppearance(2),
+            ],
         );
         ry += ROW;
         divider(c, ry);
 
         // 2 chart style
-        row_head(c, ry, "Chart style", "How App Usage and other charts are drawn.");
+        row_head(
+            c,
+            ry,
+            "Chart style",
+            "How App Usage and other charts are drawn.",
+        );
         let sw = 288.0f32.min(cw * 0.55);
         self.glass_seg(
             c,
@@ -1671,13 +2222,23 @@ impl App {
             &["Bar", "Line", "Area", "Donut"],
             self.settings.chart as usize,
             "seg_chart",
-            vec![Act::SetChart(0), Act::SetChart(1), Act::SetChart(2), Act::SetChart(3)],
+            vec![
+                Act::SetChart(0),
+                Act::SetChart(1),
+                Act::SetChart(2),
+                Act::SetChart(3),
+            ],
         );
         ry += ROW;
         divider(c, ry);
 
         // 3 colour grouping
-        row_head(c, ry, "Color charts by", "Each app gets its own color, or group by category.");
+        row_head(
+            c,
+            ry,
+            "Color charts by",
+            "Each app gets its own color, or group by category.",
+        );
         let sw = 200.0f32.min(cw * 0.45);
         self.glass_seg(
             c,
@@ -1691,26 +2252,66 @@ impl App {
         divider(c, ry);
 
         // 4 start at sign-in
-        row_head(c, ry, "Start tracking when I sign in", "Runs silently in the background.");
+        row_head(
+            c,
+            ry,
+            "Start tracking when I sign in",
+            "Runs silently in the background.",
+        );
         let on = self.autostart;
-        self.glass_toggle(c, "tg_auto", Rect::new(right - 50.0, ry + 22.0, 50.0, 30.0), on, Act::Autostart);
+        self.glass_toggle(
+            c,
+            "tg_auto",
+            Rect::new(right - 50.0, ry + 22.0, 50.0, 30.0),
+            on,
+            Act::Autostart,
+        );
         ry += ROW;
         divider(c, ry);
 
         // 5 internet tracking
-        row_head(c, ry, "Track internet usage", "Counts data downloaded and uploaded on this PC.");
+        row_head(
+            c,
+            ry,
+            "Track internet usage",
+            "Counts data downloaded and uploaded on this PC.",
+        );
         let on = self.settings.track_net;
-        self.glass_toggle(c, "tg_net", Rect::new(right - 50.0, ry + 22.0, 50.0, 30.0), on, Act::ToggleNet);
+        self.glass_toggle(
+            c,
+            "tg_net",
+            Rect::new(right - 50.0, ry + 22.0, 50.0, 30.0),
+            on,
+            Act::ToggleNet,
+        );
         ry += ROW;
         divider(c, ry);
 
         // 6 export
-        row_head(c, ry, "Export your data", "Saves files to Documents > ScreenTime Exports.");
-        for (i, (label, act)) in [("JSON", Act::ExportJson), ("CSV", Act::ExportCsv)].into_iter().enumerate() {
+        row_head(
+            c,
+            ry,
+            "Export your data",
+            "Saves files to Documents > ScreenTime Exports.",
+        );
+        for (i, (label, act)) in [("JSON", Act::ExportJson), ("CSV", Act::ExportCsv)]
+            .into_iter()
+            .enumerate()
+        {
             let b = Rect::new(right - 76.0 - i as f32 * 86.0, ry + 20.0, 76.0, 32.0);
             let hot = self.hit(b, act);
-            c.rrect_grad(b, 9.0, if hot { rgb(0x4aa3ff) } else { rgb(0x2b93ff) }, th.sel);
-            c.rrect_grad(Rect::new(b.x + 1.0, b.y + 1.0, b.w - 2.0, b.h * 0.5), 8.0, [255, 255, 255, 60], [255, 255, 255, 0]);
+            c.rrect_grad(
+                b,
+                9.0,
+                if hot { rgb(0x4aa3ff) } else { rgb(0x2b93ff) },
+                th.sel,
+            );
+            c.rrect_grad(
+                Rect::new(b.x + 1.0, b.y + 1.0, b.w - 2.0, b.h * 0.5),
+                8.0,
+                [255, 255, 255, 60],
+                [255, 255, 255, 0],
+            );
             c.rrect_stroke(b, 9.0, 1.0, [255, 255, 255, 60]);
             c.text_center(b.x + 38.0, b.y + 8.0, label, 13.0, true, rgb(0xffffff));
         }
@@ -1718,24 +2319,60 @@ impl App {
         divider(c, ry);
 
         // 7 away detection
-        row_head(c, ry, "Away detection", "No input for 10 minutes, a locked screen or sleep");
-        c.text(x0, ry + 51.0, "is not counted as screen time.", 12.0, false, th.sub);
+        row_head(
+            c,
+            ry,
+            "Away detection",
+            "No input for 10 minutes, a locked screen or sleep",
+        );
+        c.text(
+            x0,
+            ry + 51.0,
+            "is not counted as screen time.",
+            12.0,
+            false,
+            th.sub,
+        );
         ry += ROW;
         divider(c, ry);
 
         // 8 privacy
-        c.text(x0, ry + 15.0, "Your data stays on this PC", 13.0, true, th.txt);
+        c.text(
+            x0,
+            ry + 15.0,
+            "Your data stays on this PC",
+            13.0,
+            true,
+            th.txt,
+        );
         let dir = c.fit(&self.data_dir, cw - 40.0, 12.0, false);
         c.text(x0, ry + 35.0, &dir, 12.0, false, th.sub);
-        c.text(x0, ry + 51.0, "Nothing is uploaded. No internet connection is used.", 12.0, false, th.sub);
+        c.text(
+            x0,
+            ry + 51.0,
+            "Nothing is uploaded. No internet connection is used.",
+            12.0,
+            false,
+            th.sub,
+        );
         ry += ROW;
         divider(c, ry);
 
         // 9 quit
-        row_head(c, ry, "Stop tracking", "Quits the tracker until you open Screen Time again.");
+        row_head(
+            c,
+            ry,
+            "Stop tracking",
+            "Quits the tracker until you open Screen Time again.",
+        );
         let q = Rect::new(right - 70.0, ry + 20.0, 70.0, 32.0);
         let hot = self.hit(q, Act::Quit);
-        c.rrect_grad(q, 9.0, if hot { rgb(0xff6f66) } else { rgb(0xff5a50) }, rgb(0xff453a));
+        c.rrect_grad(
+            q,
+            9.0,
+            if hot { rgb(0xff6f66) } else { rgb(0xff5a50) },
+            rgb(0xff453a),
+        );
         c.rrect_stroke(q, 9.0, 1.0, [255, 255, 255, 60]);
         c.text_center(q.x + 35.0, q.y + 8.0, "Quit", 13.0, true, rgb(0xffffff));
         y + card_h
@@ -1754,13 +2391,23 @@ impl App {
         let mx = (w - mw) / 2.0;
         let my = ((h - mh) / 2.0).max(10.0);
         let box_ = Rect::new(mx, my, mw, mh);
-        c.rrect(Rect::new(mx - 1.0, my - 1.0, mw + 2.0, mh + 2.0), 15.0, th.line);
+        c.rrect(
+            Rect::new(mx - 1.0, my - 1.0, mw + 2.0, mh + 2.0),
+            15.0,
+            th.line,
+        );
         c.rrect(box_, 14.0, th.card);
         self.hit(box_, Act::Nothing);
         let x0 = mx + 22.0;
         let iw = mw - 44.0;
         match m {
-            Modal::Limit { exe, name, minutes, cat, had_limit } => {
+            Modal::Limit {
+                exe,
+                name,
+                minutes,
+                cat,
+                had_limit,
+            } => {
                 let color = rgb(store::color_for(&mut store::lock(&self.shared), exe));
                 self.app_icon(c, x0, my + 18.0, 38.0, exe, name, color);
                 let nm = c.fit(name, iw - 50.0, 17.0, true);
@@ -1768,7 +2415,10 @@ impl App {
                 c.text(x0 + 50.0, my + 44.0, exe, 11.5, false, th.sub);
                 c.text(x0, my + 74.0, "DAILY LIMIT", 11.0, true, th.sub);
                 let row_y = my + 94.0;
-                for (i, (act, right)) in [(Act::MMinus, false), (Act::MPlus, true)].iter().enumerate() {
+                for (i, (act, right)) in [(Act::MMinus, false), (Act::MPlus, true)]
+                    .iter()
+                    .enumerate()
+                {
                     let b = Rect::new(if i == 0 { x0 } else { x0 + iw - 40.0 }, row_y, 40.0, 34.0);
                     let hot = self.hit(b, act.clone());
                     c.rrect(b, 8.0, if hot { th.line } else { th.seg });
@@ -1778,7 +2428,11 @@ impl App {
                         c.line(bx, by - 6.0, bx, by + 6.0, 2.0, th.txt);
                     }
                 }
-                let val = if *minutes == 0 { "No limit".to_string() } else { fmt(*minutes as f32 * 60.0) };
+                let val = if *minutes == 0 {
+                    "No limit".to_string()
+                } else {
+                    fmt(*minutes as f32 * 60.0)
+                };
                 c.text_center(x0 + iw / 2.0, row_y + 7.0, &val, 16.0, true, th.txt);
                 c.text(x0, my + 146.0, "CATEGORY", 11.0, true, th.sub);
                 let cy = my + 166.0;
@@ -1788,7 +2442,14 @@ impl App {
                     c.rrect(b, 8.0, if hot { th.line } else { th.seg });
                     self.chevron(c, b.x + 20.0, b.y + 17.0, i == 1, th.txt);
                 }
-                let (cname, ccol) = if *cat == 0 { ("Automatic", th.sub) } else { (apps::CATEGORIES[*cat - 1], cat_color(apps::CATEGORIES[*cat - 1])) };
+                let (cname, ccol) = if *cat == 0 {
+                    ("Automatic", th.sub)
+                } else {
+                    (
+                        apps::CATEGORIES[*cat - 1],
+                        cat_color(apps::CATEGORIES[*cat - 1]),
+                    )
+                };
                 let tw = c.text_width(cname, 14.0, true);
                 let sx = x0 + iw / 2.0 - (tw + 16.0) / 2.0;
                 c.circle(sx + 5.0, cy + 17.0, 5.0, ccol);
@@ -1804,14 +2465,40 @@ impl App {
                 let hc = self.hit(cancel, Act::MCancel);
                 let hs = self.hit(save, Act::MSave);
                 c.rrect(cancel, 9.0, if hc { th.line } else { th.seg });
-                c.text_center(cancel.x + 38.0, cancel.y + 8.0, "Cancel", 13.0, false, th.txt);
-                c.rrect_grad(save, 9.0, if hs { rgb(0x4aa3ff) } else { rgb(0x2b93ff) }, th.sel);
+                c.text_center(
+                    cancel.x + 38.0,
+                    cancel.y + 8.0,
+                    "Cancel",
+                    13.0,
+                    false,
+                    th.txt,
+                );
+                c.rrect_grad(
+                    save,
+                    9.0,
+                    if hs { rgb(0x4aa3ff) } else { rgb(0x2b93ff) },
+                    th.sel,
+                );
                 c.rrect_stroke(save, 9.0, 1.0, [255, 255, 255, 60]);
-                c.text_center(save.x + 38.0, save.y + 8.0, "Save", 13.0, true, rgb(0xffffff));
+                c.text_center(
+                    save.x + 38.0,
+                    save.y + 8.0,
+                    "Save",
+                    13.0,
+                    true,
+                    rgb(0xffffff),
+                );
             }
             Modal::Picker { apps } => {
                 c.text(x0, my + 20.0, "Choose an App", 17.0, true, th.txt);
-                c.text(x0, my + 44.0, "Pick the app you want to limit.", 12.0, false, th.sub);
+                c.text(
+                    x0,
+                    my + 44.0,
+                    "Pick the app you want to limit.",
+                    12.0,
+                    false,
+                    th.sub,
+                );
                 let mut ry = my + 72.0;
                 for (exe, name) in apps {
                     let r = Rect::new(mx + 10.0, ry, mw - 20.0, 38.0);
@@ -1827,7 +2514,14 @@ impl App {
                 let cancel = Rect::new(x0 + iw - 76.0, my + mh - 50.0, 76.0, 34.0);
                 let hc = self.hit(cancel, Act::MCancel);
                 c.rrect(cancel, 9.0, if hc { th.line } else { th.seg });
-                c.text_center(cancel.x + 38.0, cancel.y + 8.0, "Cancel", 13.0, false, th.txt);
+                c.text_center(
+                    cancel.x + 38.0,
+                    cancel.y + 8.0,
+                    "Cancel",
+                    13.0,
+                    false,
+                    th.txt,
+                );
             }
         }
     }
@@ -1838,7 +2532,11 @@ fn wrap(c: &mut Canvas, text: &str, max_w: f32, size: f32) -> Vec<String> {
     let mut lines = vec![];
     let mut cur = String::new();
     for word in text.split_whitespace() {
-        let t = if cur.is_empty() { word.to_string() } else { format!("{cur} {word}") };
+        let t = if cur.is_empty() {
+            word.to_string()
+        } else {
+            format!("{cur} {word}")
+        };
         if !cur.is_empty() && c.text_width(&t, size, false) > max_w {
             lines.push(std::mem::take(&mut cur));
             cur = word.to_string();
@@ -1896,7 +2594,10 @@ mod tests {
     fn easing_overshoots_then_settles() {
         assert!(ease(0.0).abs() < 1e-5);
         assert!((ease(1.0) - 1.0).abs() < 1e-5);
-        assert!((0..100).any(|i| ease(i as f32 / 100.0) > 1.01), "springy overshoot expected");
+        assert!(
+            (0..100).any(|i| ease(i as f32 / 100.0) > 1.01),
+            "springy overshoot expected"
+        );
     }
 
     #[test]
