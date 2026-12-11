@@ -55,7 +55,12 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { appearance: 0, chart: 0, group: 0, track_net: true }
+        Settings {
+            appearance: 0,
+            chart: 0,
+            group: 0,
+            track_net: true,
+        }
     }
 }
 
@@ -146,7 +151,11 @@ pub fn save_day(dir: &Path, key: &str, d: &DayData) {
             }
         }
     }
-    for (name, arr) in [(PICKUP, &d.pickups), (NET_DN, &d.net_dn), (NET_UP, &d.net_up)] {
+    for (name, arr) in [
+        (PICKUP, &d.pickups),
+        (NET_DN, &d.net_dn),
+        (NET_UP, &d.net_up),
+    ] {
         for (h, &v) in arr.iter().enumerate() {
             if v > 0 {
                 out.push_str(&format!("{name}\t{h}\t{v}\n"));
@@ -181,7 +190,10 @@ pub fn load_limits(dir: &Path) -> BTreeMap<String, u32> {
 }
 
 pub fn save_limits(dir: &Path, l: &BTreeMap<String, u32>) {
-    save_pairs(&dir.join("limits.tsv"), l.iter().map(|(e, m)| (e, m.to_string())));
+    save_pairs(
+        &dir.join("limits.tsv"),
+        l.iter().map(|(e, m)| (e, m.to_string())),
+    );
 }
 
 pub fn load_categories(dir: &Path) -> HashMap<String, String> {
@@ -194,7 +206,10 @@ pub fn load_categories(dir: &Path) -> HashMap<String, String> {
 pub fn save_categories(dir: &Path, c: &HashMap<String, String>) {
     let mut rows: Vec<_> = c.iter().collect();
     rows.sort();
-    save_pairs(&dir.join("categories.tsv"), rows.into_iter().map(|(e, c)| (e, c.clone())));
+    save_pairs(
+        &dir.join("categories.tsv"),
+        rows.into_iter().map(|(e, c)| (e, c.clone())),
+    );
 }
 
 pub fn load_paths(dir: &Path) -> HashMap<String, String> {
@@ -204,7 +219,10 @@ pub fn load_paths(dir: &Path) -> HashMap<String, String> {
 pub fn save_paths(dir: &Path, p: &HashMap<String, String>) {
     let mut rows: Vec<_> = p.iter().collect();
     rows.sort();
-    save_pairs(&dir.join("paths.tsv"), rows.into_iter().map(|(e, p)| (e, p.clone())));
+    save_pairs(
+        &dir.join("paths.tsv"),
+        rows.into_iter().map(|(e, p)| (e, p.clone())),
+    );
 }
 
 pub fn load_colors(dir: &Path) -> HashMap<String, u32> {
@@ -217,7 +235,10 @@ pub fn load_colors(dir: &Path) -> HashMap<String, u32> {
 pub fn save_colors(dir: &Path, c: &HashMap<String, u32>) {
     let mut rows: Vec<_> = c.iter().collect();
     rows.sort();
-    save_pairs(&dir.join("colors.tsv"), rows.into_iter().map(|(e, c)| (e, format!("{c:06x}"))));
+    save_pairs(
+        &dir.join("colors.tsv"),
+        rows.into_iter().map(|(e, c)| (e, format!("{c:06x}"))),
+    );
 }
 
 pub fn load_settings(dir: &Path) -> Settings {
@@ -242,7 +263,10 @@ pub fn save_settings(dir: &Path, s: &Settings) {
         ("group".to_string(), s.group.to_string()),
         ("track_net".to_string(), (s.track_net as u8).to_string()),
     ];
-    save_pairs(&dir.join("settings.tsv"), rows.iter().map(|(a, b)| (a, b.clone())));
+    save_pairs(
+        &dir.join("settings.tsv"),
+        rows.iter().map(|(a, b)| (a, b.clone())),
+    );
 }
 
 /// Gives every app its own stable color: a well-known brand color if there is
@@ -254,9 +278,16 @@ pub fn color_for(st: &mut State, exe: &str) -> u32 {
     let used: HashSet<u32> = st.colors.values().copied().collect();
     let c = crate::apps::brand_color(exe)
         .filter(|c| !used.contains(c))
-        .or_else(|| crate::apps::PALETTE.iter().copied().find(|c| !used.contains(c)))
+        .or_else(|| {
+            crate::apps::PALETTE
+                .iter()
+                .copied()
+                .find(|c| !used.contains(c))
+        })
         .unwrap_or_else(|| {
-            let h = exe.bytes().fold(7usize, |a, b| a.wrapping_mul(31).wrapping_add(b as usize));
+            let h = exe
+                .bytes()
+                .fold(7usize, |a, b| a.wrapping_mul(31).wrapping_add(b as usize));
             crate::apps::PALETTE[h % crate::apps::PALETTE.len()]
         });
     st.colors.insert(exe.to_string(), c);
@@ -296,7 +327,12 @@ mod tests {
     #[test]
     fn settings_roundtrip() {
         let dir = tmpdir("set");
-        let s = Settings { appearance: 2, chart: 3, group: 1, track_net: false };
+        let s = Settings {
+            appearance: 2,
+            chart: 3,
+            group: 1,
+            track_net: false,
+        };
         save_settings(&dir, &s);
         assert_eq!(load_settings(&dir), s);
         let _ = fs::remove_dir_all(&dir);

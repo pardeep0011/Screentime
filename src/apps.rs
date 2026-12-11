@@ -120,8 +120,8 @@ static KNOWN: &[(&str, &str, &str)] = &[
 /// Vivid, clearly different colors handed out to apps in order, so two apps
 /// never share a color until more than this many apps are in use.
 pub const PALETTE: &[u32] = &[
-    0x0a84ff, 0xff9f0a, 0x30d158, 0xff375f, 0xbf5af2, 0x40c8e0, 0xffd60a, 0x5e5ce6, 0xff6b3d, 0x00c7be,
-    0xa2d729, 0xf2548d, 0x8a7bff, 0x34c759,
+    0x0a84ff, 0xff9f0a, 0x30d158, 0xff375f, 0xbf5af2, 0x40c8e0, 0xffd60a, 0x5e5ce6, 0xff6b3d,
+    0x00c7be, 0xa2d729, 0xf2548d, 0x8a7bff, 0x34c759,
 ];
 
 /// Familiar brand colors for popular apps (so Spotify is green, etc.).

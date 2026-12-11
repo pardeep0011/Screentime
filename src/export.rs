@@ -44,7 +44,12 @@ struct Snapshot {
 fn snapshot(shared: &store::Shared) -> Snapshot {
     let (dir, today_key, today, over) = {
         let st = store::lock(shared);
-        (st.dir.clone(), st.today_key.clone(), st.today.clone(), st.cat_override.clone())
+        (
+            st.dir.clone(),
+            st.today_key.clone(),
+            st.today.clone(),
+            st.cat_override.clone(),
+        )
     };
     let mut keys = store::list_days(&dir);
     if !keys.contains(&today_key) {
@@ -54,7 +59,11 @@ fn snapshot(shared: &store::Shared) -> Snapshot {
     let days = keys
         .into_iter()
         .map(|k| {
-            let d = if k == today_key { today.clone() } else { store::load_day(&dir, &k) };
+            let d = if k == today_key {
+                today.clone()
+            } else {
+                store::load_day(&dir, &k)
+            };
             (k, d)
         })
         .collect();
@@ -62,7 +71,9 @@ fn snapshot(shared: &store::Shared) -> Snapshot {
 }
 
 fn category_of(over: &HashMap<String, String>, exe: &str) -> String {
-    over.get(exe).cloned().unwrap_or_else(|| apps::builtin(exe).1.to_string())
+    over.get(exe)
+        .cloned()
+        .unwrap_or_else(|| apps::builtin(exe).1.to_string())
 }
 
 fn out_dir() -> std::io::Result<PathBuf> {
@@ -103,7 +114,11 @@ pub fn export_csv(shared: &store::Shared) -> std::io::Result<(PathBuf, PathBuf)>
                 pick.push_str(&format!("{key},{h},{}\n", d.pickups[h]));
             }
             if d.net_dn[h] > 0 || d.net_up[h] > 0 {
-                net.push_str(&format!("{key},{h},{},{}\n", d.net_dn[h] as u64 * 1024, d.net_up[h] as u64 * 1024));
+                net.push_str(&format!(
+                    "{key},{h},{},{}\n",
+                    d.net_dn[h] as u64 * 1024,
+                    d.net_up[h] as u64 * 1024
+                ));
             }
         }
     }
@@ -128,7 +143,10 @@ pub fn export_json(shared: &store::Shared) -> std::io::Result<(PathBuf, PathBuf)
     o.push_str("  \"notes\": \"usage_seconds_by_hour and the internet arrays hold 24 values (hour 0 to 23). internet values are bytes.\",\n");
     o.push_str("  \"days\": [\n");
     for (i, (key, d)) in snap.days.iter().enumerate() {
-        o.push_str(&format!("    {{\n      \"date\": {},\n      \"apps\": [\n", jstr(key)));
+        o.push_str(&format!(
+            "    {{\n      \"date\": {},\n      \"apps\": [\n",
+            jstr(key)
+        ));
         let mut names: Vec<&String> = d.apps.keys().collect();
         names.sort();
         for (j, exe) in names.iter().enumerate() {
@@ -146,7 +164,15 @@ pub fn export_json(shared: &store::Shared) -> std::io::Result<(PathBuf, PathBuf)
         }
         let dn: Vec<u64> = d.net_dn.iter().map(|k| *k as u64 * 1024).collect();
         let up: Vec<u64> = d.net_up.iter().map(|k| *k as u64 * 1024).collect();
-        let list = |v: &Vec<u64>| format!("[{}]", v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(","));
+        let list = |v: &Vec<u64>| {
+            format!(
+                "[{}]",
+                v.iter()
+                    .map(|x| x.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        };
         o.push_str(&format!(
             "      ],\n      \"pickups_by_hour\": {},\n      \"internet\": {{\"downloaded_bytes_by_hour\": {}, \"uploaded_bytes_by_hour\": {}}}\n    }}{}\n",
             arr(&d.pickups),

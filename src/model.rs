@@ -36,13 +36,21 @@ pub struct Model {
 
 impl Model {
     pub fn new(shared: Shared) -> Model {
-        Model { shared, cache: HashMap::new() }
+        Model {
+            shared,
+            cache: HashMap::new(),
+        }
     }
 
     pub fn range(&mut self, from: i64, to: i64) -> Vec<DayView> {
         let (dir, today_key, today, over) = {
             let st = store::lock(&self.shared);
-            (st.dir.clone(), st.today_key.clone(), st.today.clone(), st.cat_override.clone())
+            (
+                st.dir.clone(),
+                st.today_key.clone(),
+                st.today.clone(),
+                st.cat_override.clone(),
+            )
         };
         let mut st = store::lock(&self.shared);
         let today_days = dates::parse_key(&today_key).unwrap_or(i64::MAX);
@@ -67,7 +75,13 @@ impl Model {
                     let (name, cat) = apps::builtin(exe);
                     let cat = over.get(exe).cloned().unwrap_or_else(|| cat.to_string());
                     let color = store::color_for(&mut st, exe);
-                    AppDay { exe: exe.clone(), name, cat, color, h: *h }
+                    AppDay {
+                        exe: exe.clone(),
+                        name,
+                        cat,
+                        color,
+                        h: *h,
+                    }
                 })
                 .collect();
             apps_v.sort_by(|a, b| a.exe.cmp(&b.exe));
@@ -85,6 +99,10 @@ impl Model {
     /// Per-app seconds used today (live, from memory).
     pub fn used_today(&self) -> HashMap<String, u32> {
         let st = store::lock(&self.shared);
-        st.today.apps.iter().map(|(e, h)| (e.clone(), h.iter().sum())).collect()
+        st.today
+            .apps
+            .iter()
+            .map(|(e, h)| (e.clone(), h.iter().sum()))
+            .collect()
     }
 }

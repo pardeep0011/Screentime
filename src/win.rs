@@ -16,24 +16,29 @@ mod imp {
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
     use windows_sys::Win32::Graphics::Gdi::{
-        CreateBitmap, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject,
-        BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS, HBITMAP, HDC, HGDIOBJ,
+        CreateBitmap, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC,
+        ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION,
+        DIB_RGB_COLORS, HBITMAP, HDC, HGDIOBJ,
     };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
     use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_ESCAPE};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_ESCAPE,
+    };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CreateIconIndirect, CreateWindowExW, DefWindowProcW, DestroyIcon, DispatchMessageW, GetMessageW, GetSystemMetrics,
-        GetWindowRect, IsIconic, KillTimer, LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassW, SendMessageW,
-        SetCursor, SetForegroundWindow, SetProcessDPIAware, SetTimer, SetWindowPos, ShowWindow, TranslateMessage,
-        UpdateLayeredWindow, HICON, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP,
-        HTTOPLEFT, HTTOPRIGHT, ICONINFO, ICON_BIG, ICON_SMALL, IDC_ARROW, IDC_HAND, MINMAXINFO, MSG, SM_CXSCREEN,
-        SM_CYSCREEN, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, ULW_ALPHA, WM_CLOSE,
+        CreateIconIndirect, CreateWindowExW, DefWindowProcW, DestroyIcon, DispatchMessageW,
+        GetMessageW, GetSystemMetrics, GetWindowRect, IsIconic, KillTimer, LoadCursorW,
+        PostMessageW, PostQuitMessage, RegisterClassW, SendMessageW, SetCursor,
+        SetForegroundWindow, SetProcessDPIAware, SetTimer, SetWindowPos, ShowWindow,
+        TranslateMessage, UpdateLayeredWindow, HICON, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT,
+        HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, ICONINFO, ICON_BIG,
+        ICON_SMALL, IDC_ARROW, IDC_HAND, MINMAXINFO, MSG, SM_CXSCREEN, SM_CYSCREEN, SWP_NOACTIVATE,
+        SWP_NOZORDER, SW_HIDE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, ULW_ALPHA, WM_APP, WM_CLOSE,
         WM_DESTROY, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_KEYDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-        WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_SETCURSOR, WM_SETICON, WM_SETTINGCHANGE,
-        WM_SHOWWINDOW, WM_SIZE, WM_TIMER, WM_APP, WNDCLASSW, WS_EX_LAYERED, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU,
-        WS_THICKFRAME,
+        WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_SETCURSOR, WM_SETICON,
+        WM_SETTINGCHANGE, WM_SHOWWINDOW, WM_SIZE, WM_TIMER, WNDCLASSW, WS_EX_LAYERED,
+        WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
     };
 
     const WM_ENDSESSION: u32 = 0x0016;
@@ -143,7 +148,12 @@ mod imp {
                 biClrUsed: 0,
                 biClrImportant: 0,
             },
-            bmiColors: [windows_sys::Win32::Graphics::Gdi::RGBQUAD { rgbBlue: 0, rgbGreen: 0, rgbRed: 0, rgbReserved: 0 }],
+            bmiColors: [windows_sys::Win32::Graphics::Gdi::RGBQUAD {
+                rgbBlue: 0,
+                rgbGreen: 0,
+                rgbRed: 0,
+                rgbReserved: 0,
+            }],
         };
         let mut bits: *mut c_void = null_mut();
         let bmp = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
@@ -152,7 +162,14 @@ mod imp {
             return None;
         }
         let old = SelectObject(dc, bmp);
-        Some(Dib { dc, bmp, old, bits: bits as *mut u32, w, h })
+        Some(Dib {
+            dc,
+            bmp,
+            old,
+            bits: bits as *mut u32,
+            w,
+            h,
+        })
     }
 
     unsafe fn free_dib(d: Dib) {
@@ -171,7 +188,13 @@ mod imp {
             if !win.visible {
                 return None;
             }
-            let Win { app, canvas, dib, scale, .. } = win;
+            let Win {
+                app,
+                canvas,
+                dib,
+                scale,
+                ..
+            } = win;
             let s = *scale;
 
             // Canvas draws directly into the DIB memory. Drop the old Canvas
@@ -193,7 +216,10 @@ mod imp {
             c.resize(w as usize, h as usize);
             app.draw(c);
             c.round_corners(ui::CORNER);
-            let pos = POINT { x: wr.left, y: wr.top };
+            let pos = POINT {
+                x: wr.left,
+                y: wr.top,
+            };
             let size = SIZE { cx: w, cy: h };
             let src = POINT { x: 0, y: 0 };
             let blend = BLENDFUNCTION {
@@ -202,7 +228,17 @@ mod imp {
                 SourceConstantAlpha: 255,
                 AlphaFormat: AC_SRC_ALPHA,
             };
-            UpdateLayeredWindow(hwnd, null_mut(), &pos, &size, d.dc, &src, 0, &blend, ULW_ALPHA);
+            UpdateLayeredWindow(
+                hwnd,
+                null_mut(),
+                &pos,
+                &size,
+                d.dc,
+                &src,
+                0,
+                &blend,
+                ULW_ALPHA,
+            );
             Some(app.animating())
         })
         .flatten();
@@ -239,7 +275,15 @@ mod imp {
     }
 
     unsafe fn place(hwnd: HWND, r: (i32, i32, i32, i32)) {
-        SetWindowPos(hwnd, null_mut(), r.0, r.1, r.2, r.3, SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(
+            hwnd,
+            null_mut(),
+            r.0,
+            r.1,
+            r.2,
+            r.3,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
     }
 
     unsafe fn handle_cmd(hwnd: HWND, cmd: WinCmd) {
@@ -268,12 +312,24 @@ mod imp {
             with(|w| w.zoomed = false);
             place(hwnd, quarter_rect());
         }
-        ShowWindow(hwnd, if IsIconic(hwnd) != 0 { SW_RESTORE } else { SW_SHOW });
+        ShowWindow(
+            hwnd,
+            if IsIconic(hwnd) != 0 {
+                SW_RESTORE
+            } else {
+                SW_SHOW
+            },
+        );
         SetForegroundWindow(hwnd);
         request_render(hwnd);
     }
 
-    unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    unsafe extern "system" fn wndproc(
+        hwnd: HWND,
+        msg: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+    ) -> LRESULT {
         match msg {
             WM_RENDER | WM_PAINT => {
                 if msg == WM_PAINT {
@@ -321,7 +377,8 @@ mod imp {
                 0
             }
             WM_MOUSEMOVE => {
-                let need_track = with(|w| !std::mem::replace(&mut w.tracking_leave, true)).unwrap_or(false);
+                let need_track =
+                    with(|w| !std::mem::replace(&mut w.tracking_leave, true)).unwrap_or(false);
                 if need_track {
                     let mut t = TRACKMOUSEEVENT {
                         cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
@@ -381,7 +438,10 @@ mod imp {
             WM_SETCURSOR => {
                 if (lparam as u32 & 0xffff) == HTCLIENT {
                     let hand = with(|w| w.app.wants_hand()).unwrap_or(false);
-                    SetCursor(LoadCursorW(null_mut(), if hand { IDC_HAND } else { IDC_ARROW }));
+                    SetCursor(LoadCursorW(
+                        null_mut(),
+                        if hand { IDC_HAND } else { IDC_ARROW },
+                    ));
                     return 1;
                 }
                 DefWindowProcW(hwnd, msg, wparam, lparam)
@@ -390,7 +450,10 @@ mod imp {
                 let s = with(|w| w.scale).unwrap_or(1.0);
                 let mmi = lparam as *mut MINMAXINFO;
                 if !mmi.is_null() {
-                    (*mmi).ptMinTrackSize = POINT { x: (640.0 * s) as i32, y: (420.0 * s) as i32 };
+                    (*mmi).ptMinTrackSize = POINT {
+                        x: (640.0 * s) as i32,
+                        y: (420.0 * s) as i32,
+                    };
                 }
                 0
             }
@@ -468,7 +531,13 @@ mod imp {
         };
         std::ptr::copy_nonoverlapping(bgra.as_ptr(), dib.bits as *mut u8, bgra.len());
         let mask = CreateBitmap(size, size, 1, 1, null());
-        let info = ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: dib.bmp };
+        let info = ICONINFO {
+            fIcon: 1,
+            xHotspot: 0,
+            yHotspot: 0,
+            hbmMask: mask,
+            hbmColor: dib.bmp,
+        };
         // the color bitmap must not be selected into a DC while it is used
         SelectObject(dib.dc, dib.old);
         let icon = CreateIconIndirect(&info);
